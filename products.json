@@ -27,7 +27,8 @@
       "4417507555",
       "4450988121",
       "4451487112",
-      "4455205567"
+      "4455205567",
+      "4629214865"
     ],
     "freeShippingGermanyListingIds": [
       "4471048251",
@@ -4827,6 +4828,14 @@
       ],
       "shortDescription": "43 × 32 × 4,5 cm: massives Stirnholz aus Schwarznuss und Stockbuche mit durchlaufenden hellen Linien. Passender Halter und Pflegebalsam inklusive.",
       "longDescription": "Amerikanische Schwarznuss und regionale Stockbuche bilden ein geometrisches Muster. Das 3,7 kg schwere Brett hat seitliche Griffmulden und rutschfeste Gummifüße. Optionale Gravur und Saftrille werden im Etsy-Angebot gewählt.",
+      "juiceGroovePriceOnEtsy": true,
+      "videos": [
+        {
+          "src": "/assets/product-videos/nussbaum-stockbuche-etsy.mp4",
+          "poster": "/assets/product-videos/posters/nussbaum-stockbuche-etsy.jpg",
+          "alt": "Stirnholz-Schneidebrett aus Nussbaum und Stockbuche im Produktvideo"
+        }
+      ],
       "includesMatchingHolder": true,
       "includesCareBalm": true,
       "packageContents": [

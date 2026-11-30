@@ -101,6 +101,9 @@ test('financial calculations and delivery rules stay unchanged during option UI 
   assert.equal(newBoard.stock,1);
   assert.equal(newBoard.includesMatchingHolder,true);
   assert.equal(newBoard.includesCareBalm,true);
+  assert.equal(newBoard.juiceGroovePriceOnEtsy,true);
+  assert.ok(catalogAfter.purchaseRules.juiceGrooveOptionListingIds.includes(newBoard.listingId));
+  catalogAfter.purchaseRules.juiceGrooveOptionListingIds=catalogAfter.purchaseRules.juiceGrooveOptionListingIds.filter(id=>id!==newBoard.listingId);
   catalogAfter.products=catalogAfter.products.filter(p=>p!==newBoard);
   const old=catalogBefore.products.find(p=>p.listingId==='4599650982'),sold=catalogAfter.products.find(p=>p.listingId==='4599650982');
   assert.equal(sold.stock,2);assert.equal(sold.active,true);assert.equal(sold.inspirationOnly,false);assert.equal(sold.availabilityStatus,'available');

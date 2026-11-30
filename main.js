@@ -260,7 +260,7 @@ if (!document.querySelector('[data-kitchen-preview-loader]')) {
   var kitchenScript=document.createElement('script');kitchenScript.src='/assets/js/kitchen-preview-entry.js?v=20260923-picker';kitchenScript.defer=true;kitchenScript.setAttribute('data-kitchen-preview-loader','');document.head.appendChild(kitchenScript);
 }
 
-var EDLE_HOELZER_PRODUCTS_URL = "/products.json?v=20261026-care-guarantee-r5";
+var EDLE_HOELZER_PRODUCTS_URL = "/products.json?v=20261130-stockbuche";
 
 if ("scrollRestoration" in history) {
   history.scrollRestoration = "manual";
@@ -3116,7 +3116,8 @@ function initProductExperience() {
       options.push({
         id: "juiceGroove",
         label: labels.juiceGrooveOption,
-        price: Number(optionPrices.juiceGroove || 0)
+        price: product.juiceGroovePriceOnEtsy ? 0 : Number(optionPrices.juiceGroove || 0),
+        priceOnEtsy: product.juiceGroovePriceOnEtsy === true
       });
     }
 
@@ -3145,7 +3146,7 @@ function initProductExperience() {
     }
 
     return options.filter(function (option) {
-      return option.price > 0;
+      return option.price > 0 || option.priceOnEtsy;
     });
   }
 
@@ -3227,6 +3228,9 @@ function initProductExperience() {
 
   function purchasePriceLabel(product) {
     var selection = purchaseSelection(product);
+    if (product.juiceGroovePriceOnEtsy && selection.juiceGroove) {
+      return isEnglish ? "Your selection" : "Deine Ausführung";
+    }
     var hasSelection = purchaseOptions(product).some(function (option) {
       return selection[option.id];
     });
@@ -3234,6 +3238,9 @@ function initProductExperience() {
   }
 
   function purchasePriceText(product) {
+    if (product.juiceGroovePriceOnEtsy && purchaseSelection(product).juiceGroove) {
+      return isEnglish ? "Price on Etsy" : "Preis auf Etsy";
+    }
     var total = purchaseTotal(product);
     if (!Number.isFinite(total)) {
       return displayPriceLabel(product);
@@ -3342,7 +3349,9 @@ function initProductExperience() {
     if (!hasVerifiedListing(product)) {
       return "";
     }
-    var selectionNote = purchaseOptions(product).length || (product.variants || []).length
+    var selectionNote = product.juiceGroovePriceOnEtsy
+      ? (isEnglish ? "Confirm the groove style and final price on Etsy. Your selection here is not transferred." : "Saftrillenform und Endpreis bestätigst du auf Etsy. Die Auswahl hier wird nicht übertragen.")
+      : purchaseOptions(product).length || (product.variants || []).length
       ? (isEnglish ? "Choose your options in the Etsy listing. Your selection here is a price preview and is not transferred to Etsy." : "Deine Ausführung wählst du im Etsy-Angebot. Die Auswahl hier dient der Preisvorschau und wird nicht an Etsy übertragen.")
       : (isEnglish ? "Checkout takes place on Etsy. Check the final price and availability there." : "Der Kauf erfolgt über Etsy. Endpreis und Verfügbarkeit bestätigst du dort.");
     return '<div class="productPreview__earlyPurchase"><a class="btn btn--emphasis" href="' + escapeAttribute(etsyActionUrl(product)) + '" target="_blank" rel="noopener" data-etsy-link data-product-etsy="' + escapeAttribute(product.id) + '">' + escapeHtml(isEnglish ? "Buy on Etsy" : "Bei Etsy kaufen") + '</a><span>' + escapeHtml(selectionNote) + '</span></div>';
@@ -3374,7 +3383,8 @@ function initProductExperience() {
             (option.id === 'careBalm' ? '<small class="productPreview__optionNote">' + escapeHtml(labels.careBalmOptionNote) + '</small>' : '') +
             (Number.isFinite(option.regularPrice) ? '<small>' + escapeHtml(labels.regularPrice) + ' ' + escapeHtml(formatCurrency(option.regularPrice)) + '</small>' : "") +
           '</span>';
-          return '<label class="productPreview__option"' + (hidden ? " hidden" : "") + ' data-purchase-option-row="' + escapeAttribute(option.id) + '"><input type="checkbox" data-purchase-option="' + escapeAttribute(option.id) + '" data-product-id="' + escapeAttribute(product.id) + '"' + (selection[option.id] ? " checked" : "") + '>' + optionCopy + '<strong>+ ' + escapeHtml(formatCurrency(option.price)) + '</strong></label>';
+          var optionPrice = option.priceOnEtsy ? (isEnglish ? "Price on Etsy" : "Preis auf Etsy") : "+ " + formatCurrency(option.price);
+          return '<label class="productPreview__option"' + (hidden ? " hidden" : "") + ' data-purchase-option-row="' + escapeAttribute(option.id) + '"><input type="checkbox" data-purchase-option="' + escapeAttribute(option.id) + '" data-product-id="' + escapeAttribute(product.id) + '"' + (selection[option.id] ? " checked" : "") + '>' + optionCopy + '<strong>' + escapeHtml(optionPrice) + '</strong></label>';
         }).join("") +
       '</div>' : "") +
       (supportsJuiceGrooveOption(product, purchaseRules) ? renderGrooveChoices(product) : "") +
