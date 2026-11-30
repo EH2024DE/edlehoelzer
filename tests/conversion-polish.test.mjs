@@ -27,3 +27,19 @@ test('new-design purchase clicks have one canonical event and policy links are e
   assert.equal(events.filter(e=>e[0]==='homepage_hero_click').length,1);
   assert.equal(events.filter(e=>e[0]==='homepage_product_open').length,1);
 });
+
+test('purchase enquiry preserves the product and selection in a localized mailto draft',()=>{
+  const source=fs.readFileSync(new URL('../main.js',import.meta.url),'utf8');
+  const start=source.indexOf('function purchaseInquiryMailto(');
+  const end=source.indexOf('\ndocument.documentElement.classList',start);
+  const mailto=vm.runInNewContext(source.slice(start,end)+'\npurchaseInquiryMailto');
+  const de=new URL(mailto('Nussbaum & Stockbuche','https://edlehoelzer.de/produkte/beispiel/',
+    ['Saftrille: Becken vorne rechts','Gravur'],false));
+  assert.equal(de.pathname,'info@edlehoelzer.de');
+  assert.equal(de.searchParams.get('subject'),'Kaufangebot: Nussbaum & Stockbuche');
+  assert.match(de.searchParams.get('body'),/Ausführung: Saftrille: Becken vorne rechts, Gravur/);
+  assert.match(de.searchParams.get('body'),/Liefer-PLZ und Land/);
+  const en=new URL(mailto('Care balm','https://edlehoelzer.de/en/produkte/beispiel/',[],true));
+  assert.match(en.searchParams.get('body'),/non-binding purchase quote.*including shipping/);
+  assert.doesNotMatch(en.searchParams.get('body'),/Selection:/);
+});

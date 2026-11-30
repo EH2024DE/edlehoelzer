@@ -2209,9 +2209,10 @@ button.productCard__slide:focus-visible{outline:2px solid var(--accent);outline-
 .productPreview__purchaseMeta{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 14px;text-align:right}
 .productPreview__purchaseMeta span{color:rgba(17,17,17,.66);letter-spacing:0;text-transform:none}
 .productPreview__purchaseMeta .productPreview__shipping{color:#366243}
-.productPreview__earlyPurchase{display:flex;align-items:center;gap:12px;padding:10px 0 2px}
-.productPreview__earlyPurchase .btn{flex:0 0 auto;min-height:42px;padding:10px 16px}
-.productPreview__earlyPurchase span{max-width:270px;color:rgba(17,17,17,.56);font-size:11px;font-weight:650;line-height:1.4}
+.productPreview__earlyPurchase{display:grid;gap:10px;padding:10px 0 2px}
+.productPreview__purchaseChannels{display:flex;flex-wrap:wrap;gap:8px}
+.productPreview__purchaseChannels .btn{min-height:44px;padding:10px 16px;max-width:100%;white-space:normal;text-align:center}
+.productPreview__earlyPurchase p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
 .productPreview__configuration{display:grid;gap:10px}
 .productPreview__configuration h3{margin:0}
 .productPreview__optionList{display:grid;gap:7px}
@@ -2435,15 +2436,7 @@ button.productCard__slide:focus-visible{outline:2px solid var(--accent);outline-
     text-align:left;
   }
 
-  .productPreview__earlyPurchase{
-    align-items:flex-start;
-    flex-direction:column;
-    gap:7px;
-  }
-
-  .productPreview__earlyPurchase .btn{
-    width:auto;
-  }
+  .productPreview__purchaseChannels{display:grid;grid-template-columns:minmax(0,1fr)}
 
   .productPreview__checkoutRow{
     grid-template-columns:minmax(82px,.7fr) minmax(0,1.3fr);
@@ -7325,7 +7318,5 @@ button.productCard__slide:focus-visible{outline:2px solid var(--accent);outline-
 .productDetail .productPreview__roomPrompt[data-enhanced]{display:grid;gap:12px;margin:0;padding:16px 0;border:0;border-top:1px solid var(--line);background:transparent;border-radius:0}
 .productDetail .productPreview__roomPrompt p{font-size:14px;line-height:1.6;margin:0}
 .productDetail .productPreview__roomPrompt .btn{justify-self:start}
-.productDetail .productPreview__earlyPurchase{align-items:stretch;flex-direction:column}
-.productDetail .productPreview__earlyPurchase span{max-width:none}
 .productDetail .productPreview__actions{position:static;padding:0;background:transparent;backdrop-filter:none}
 @media(max-width:900px){.productDetail .productPreview{grid-template-columns:minmax(0,1fr)}.productDetail .productPreview__media{position:static}.productDetail .productPreview__content{padding:24px 0}.productDetail h1{font-size:26px}.productDetail__browse ul{columns:1}}
