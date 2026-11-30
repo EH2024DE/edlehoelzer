@@ -96,6 +96,14 @@ test('financial calculations and delivery rules stay unchanged during option UI 
   assert.equal(extract(after,'purchaseDeliveryText').replace(approvedDeliveryGuard,''),extract(before,'purchaseDeliveryText'));
   const catalogBefore=JSON.parse(execFileSync('git',['show',`${baseline}:products.json`],{cwd:root,encoding:'utf8'}));
   const catalogAfter=JSON.parse(fs.readFileSync(path.join(root,'products.json'),'utf8'));
+  const newBoard=catalogAfter.products.find(p=>p.listingId==='4629214865');
+  assert.equal(newBoard.priceOrder,269.99);
+  assert.equal(newBoard.stock,1);
+  assert.equal(newBoard.includesMatchingHolder,true);
+  assert.equal(newBoard.includesCareBalm,true);
+  assert.ok(catalogAfter.purchaseRules.juiceGrooveOptionListingIds.includes(newBoard.listingId));
+  catalogAfter.purchaseRules.juiceGrooveOptionListingIds=catalogAfter.purchaseRules.juiceGrooveOptionListingIds.filter(id=>id!==newBoard.listingId);
+  catalogAfter.products=catalogAfter.products.filter(p=>p!==newBoard);
   const old=catalogBefore.products.find(p=>p.listingId==='4599650982'),sold=catalogAfter.products.find(p=>p.listingId==='4599650982');
   assert.equal(sold.stock,2);assert.equal(sold.active,true);assert.equal(sold.inspirationOnly,false);assert.equal(sold.availabilityStatus,'available');
   assert.equal(sold.priceOrder,59.99);assert.equal(sold.priceLabel,'59,99 EUR');

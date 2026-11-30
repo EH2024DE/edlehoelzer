@@ -13,6 +13,7 @@ import { cameraMetadata, detectPaper, samplePaper } from './photo-analysis.js';
 import { createReferenceEditor } from './reference-editor.js';
 import additionalModels from './additional-models.js';
 import { holderTextures, createHolder, standBoard, createBackTexture, createBackGeometry } from './board-holder.js';
+import { photoBoard } from './photo-board.js';
 import eligibility from './preview-eligibility.json';
 import productAvailability from './product-availability.json';
 createIcons({ icons: { Camera, ImagePlus, RotateCcw, Download, Maximize, Minimize, SlidersHorizontal } });
@@ -145,6 +146,7 @@ function correctColor(source,key=''){
 function refreshColor(){
   for(const [key,tex] of Object.entries(textures)){tex.image=correctColor(rawTextures[key],key);tex.needsUpdate=true;}
   board.traverse(body=>{
+    body.userData.refreshEdges?.();
     if(body.userData.sideTexture && textures[selected]){body.material.map.image=textures[selected].image;body.material.map.needsUpdate=true;}
     if(body.userData.ownedTexture&&textures[selected]){body.userData.ownedTexture.image=textures[selected].image;body.userData.ownedTexture.needsUpdate=true;}
   });
@@ -262,9 +264,12 @@ async function select(key) {
   const maps = p.standing ? await Promise.all(p.parts.map((part,i)=>texture(`${key}-${i}`,{...part,d:part.h,image:p.image}))) : [await texture(key)];
   const map = maps[0];
   const edgeMap = p.edge ? await texture(`${key}-edge`, p.edge) : null;
+  const backMap = p.back ? await texture(`${key}-back`,p.back) : null;
   const supportsHolder=!p.standing&&p.holderView!==false;
   const nextPresentation=supportsHolder?requestedPresentation:'lying';
-  const holderMap=nextPresentation==='holder'?await texture(`holder-${$('holderWood').value}`,holderTextures[$('holderWood').value]):null;
+  const holderMap=nextPresentation==='holder'?(p.matchingHolder
+    ?await texture(`${key}-holder`,p.matchingHolder)
+    :await texture(`holder-${$('holderWood').value}`,holderTextures[$('holderWood').value])):null;
   if (token !== loadToken) return;
   presentation=nextPresentation;
   selected = key;
@@ -275,6 +280,7 @@ async function select(key) {
   board.traverse(child=>{
     if(!child.isMesh)return;
     child.geometry.dispose();
+    child.userData.edgeTextures?.forEach(texture=>texture.dispose());
     if(child.userData.sideTexture)child.material.map.dispose();
     child.userData.ownedTexture?.dispose();
     (Array.isArray(child.material)?child.material:[child.material]).forEach(material=>materials.add(material));
@@ -287,6 +293,15 @@ async function select(key) {
       mesh.position.x=part.x;
       board.add(mesh);
     });
+  } else if(p.rubberFeet && backMap){
+    const feetHeight=.6, body=photoBoard(p,map,backMap);
+    body.position.y+=feetHeight;
+    board.add(body);
+    const rubber=new THREE.MeshStandardMaterial({color:'#3a3530',roughness:.8});
+    for(const x of [-19.5,19.5])for(const z of [-13.9,13.9]){
+      const foot=new THREE.Mesh(new THREE.CylinderGeometry(.68,.77,feetHeight,20),rubber);
+      foot.position.set(x,feetHeight/2,z);board.add(foot);
+    }
   } else if(p.profile === 'tropical'){
     edgeMap.wrapS = THREE.RepeatWrapping;
     board.add(new THREE.Mesh(tropicalGeometry(p.w,p.d,p.h), [
@@ -336,14 +351,14 @@ async function select(key) {
   if(presentation==='holder'){
     const product=new THREE.Group();
     [...board.children].forEach(child=>product.add(child));
-    board.add(standBoard(product,p),createHolder(holderMap,p.h));
+    board.add(standBoard(product,p),createHolder(holderMap,p.h+(p.rubberFeet ? .7 : 0),p.matchingHolder));
   }
   $('holderView').disabled=!supportsHolder;
   $('holderView').hidden=!supportsHolder;
   $('holderView').title='';
   $('lyingView').setAttribute('aria-pressed',String(presentation==='lying'));
   $('holderView').setAttribute('aria-pressed',String(presentation==='holder'));
-  $('holderWoodLabel').hidden=presentation!=='holder';
+  $('holderWoodLabel').hidden=presentation!=='holder'||Boolean(p.matchingHolder);
   shadow.scale.set((presentation==='holder'?Math.max(p.w,p.d):p.w)*1.22,(presentation==='holder'?p.h+4:p.d)*1.22,1);
   if(mode==='studio')controls.target.set(0,presentation==='holder'?Math.min(p.w,p.d)/2+2:2,0);
   document

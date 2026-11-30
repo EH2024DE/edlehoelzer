@@ -9,6 +9,7 @@ const copy = view.copy;
 const esc = value => String(value || '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const json = value => JSON.stringify(value).replace(/</g, '\\u003c');
 const origin = 'https://edlehoelzer.de';
+const previewListings = new Set(JSON.parse(fs.readFileSync(path.join(root,'tools/kitchen-preview/preview-eligibility.json'),'utf8')).listingIds);
 const catalog = data.products.filter(p => !p.canonicalProductId);
 const onlyListing = process.argv.find(arg=>arg.startsWith('--listing='))?.slice('--listing='.length);
 if (onlyListing && !catalog.some(p=>String(p.listingId)===onlyListing)) throw new Error('Unknown listing: '+onlyListing);
@@ -29,7 +30,7 @@ for (const en of [false, true]) {
     const available = p.active === true && ['available', 'made_to_order'].includes(p.availabilityStatus) && (p.availabilityStatus === 'made_to_order' || !(Number.isFinite(p.stock) && p.stock <= 0));
     const status = sold ? (en ? 'Sold · One-of-a-kind inspiration' : 'Verkauft · Ein Unikat als Inspiration') : available ? (p.availabilityStatus === 'made_to_order' ? (en ? 'Made to order' : 'Auf Bestellung') : (en ? 'Available' : 'Verfügbar')) : (en ? 'Currently unavailable' : 'Aktuell nicht verfügbar');
     const facts = [[en ? 'Wood / material' : 'Holz / Material', p.material], [en ? 'Dimensions' : 'Maße', p.dimensionsReviewRequired ? (en ? 'See current offer' : 'Siehe aktuelles Angebot') : p.sizeLabel], [en ? 'Thickness' : 'Stärke', p.dimensionsReviewRequired ? '' : p.thicknessLabel]];
-    const schema = {'@context':'https://schema.org', '@type':'Product', name:title, description, image:p.gallery?.length ? p.gallery : [p.image], sku:p.id, url:origin + url, brand:{'@type':'Brand',name:'Edle Hölzer'}};
+    const schema = {'@context':'https://schema.org', '@type':'Product', name:title, description, image:(p.gallery?.length ? p.gallery : [p.image]).map(image=>new URL(image,origin).href), sku:p.id, url:origin + url, brand:{'@type':'Brand',name:'Edle Hölzer'}};
     // No offer for archived/sold pieces, and no invented prices for variants.
     if (available && p.directListingUrlVerified && p.priceOrder > 0 && !p.variants?.length) schema.offers = {'@type':'Offer', url:origin + url, priceCurrency:'EUR', price:p.priceOrder, availability:'https://schema.org/' + (p.availabilityStatus === 'made_to_order' ? 'PreOrder' : 'InStock')};
     if (p.variants?.length) {
@@ -55,7 +56,7 @@ for (const en of [false, true]) {
 <link rel="alternate" hreflang="de" href="${origin + p.productPath}">
 <link rel="alternate" hreflang="en" href="${origin + '/en' + p.productPath}">
 <link rel="alternate" hreflang="x-default" href="${origin + p.productPath}">
-<meta property="og:type" content="product"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${origin + url}"><meta property="og:image" content="${esc(p.image)}">
+<meta property="og:type" content="product"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${origin + url}"><meta property="og:image" content="${esc(new URL(p.image,origin).href)}">
 <link rel="icon" href="/assets/favicon-32x32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&amp;family=Playfair+Display:wght@500;600&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css?v=20261026-care-guarantee-r5">
@@ -74,6 +75,7 @@ ${variantText}
 <section class="productPreview__package"><h2>${en ? 'Included with your selection' : 'Das ist dabei'}</h2><ul>${view.packageItems(p,data.purchaseRules).map(item=>'<li>'+esc(en ? item.labelEn : item.label)+'</li>').join('')}</ul><p>${en ? 'Other products and decorative items shown in photos are not included.' : 'Weitere abgebildete Produkte und Dekoration sind nicht enthalten.'}</p></section>
 ${available ? '<a class="btn btn--emphasis" href="' + esc(p.etsyListingUrl || p.etsyUrl) + '" target="_blank" rel="noopener">' + (en ? 'Configure and buy on Etsy' : 'Auf Etsy konfigurieren und kaufen') + '</a>' : '<a class="btn btn--emphasis" href="' + (en ? 'mailto:info@edlehoelzer.de?subject=Custom%20board%20inquiry' : '/schneidebrett-nach-mass/') + '">' + (en ? 'Request a similar piece' : 'Ähnliches Stück anfragen') + '</a>'}
 <details class="productPreview__detail"><summary>${en ? 'Material & craft' : 'Material & Handwerk'}</summary><p>${esc(description)}</p></details>
+${previewListings.has(p.listingId) ? '<a href="/brettvorschau/?listing=' + encodeURIComponent(p.listingId) + '&amp;entry=product' + (en ? '&amp;lang=en' : '') + '">' + (en ? 'View on my worktop' : 'Auf meinem Tresen ansehen') + '</a>' : ''}
 ${view.legalNotice(en)}
 </div></article></div>
 <section class="productDetail__browse"><h2>${en ? 'Find your next favourite' : 'Dein nächstes Lieblingsstück'}</h2><a href="${en ? '/en/products.html#product-finder' : '/produkte.html#produktfinder'}">${en ? 'Explore the product finder' : 'Zum Produktfinder'}</a><details><summary>${en ? 'Browse all products' : 'Alle Produkte entdecken'}</summary><ul>${catalog.map(other => '<li><a href="' + (en ? '/en' : '') + other.productPath + '">' + esc(copy.text(other.displayName || other.name, en)) + '</a></li>').join('')}</ul></details></section>
