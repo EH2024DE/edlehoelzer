@@ -179,7 +179,9 @@
       if(inventory&&headline&&inventory.nextElementSibling!==headline)headline.before(inventory);
       const action=product.querySelector('.productPreview__earlyPurchase a[data-etsy-link]');
       const trust=content?.querySelector('[data-ds-added="purchase-trust"]');
-      if(action&&trust&&action.parentNode.nextElementSibling!==trust)action.parentNode.after(trust);
+      const channels=action?.closest('.productPreview__purchaseChannels');
+      if(channels&&trust&&channels.nextElementSibling!==trust)channels.after(trust);
+      else if(!channels&&action&&trust&&action.parentNode.nextElementSibling!==trust)action.parentNode.after(trust);
       const value=product.querySelector('[data-purchase-price]'),label=product.querySelector('[data-purchase-price-label]');
       if(!action||!value){setBar(false);return;}
       if(priceValue.textContent!==value.textContent)priceValue.textContent=value.textContent;

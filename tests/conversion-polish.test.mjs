@@ -27,3 +27,28 @@ test('new-design purchase clicks have one canonical event and policy links are e
   assert.equal(events.filter(e=>e[0]==='homepage_hero_click').length,1);
   assert.equal(events.filter(e=>e[0]==='homepage_product_open').length,1);
 });
+
+test('purchase enquiry preserves the product and selection in a localized mailto draft',()=>{
+  const source=fs.readFileSync(new URL('../main.js',import.meta.url),'utf8');
+  const start=source.indexOf('function purchaseInquiryMailto(');
+  const end=source.indexOf('\ndocument.documentElement.classList',start);
+  const mailto=vm.runInNewContext(source.slice(start,end)+'\npurchaseInquiryMailto');
+  const de=new URL(mailto('Nussbaum & Stockbuche','https://edlehoelzer.de/produkte/beispiel/',
+    ['Saftrille: Becken vorne rechts','Gravur'],false,'included'));
+  assert.equal(de.pathname,'info@edlehoelzer.de');
+  assert.equal(de.searchParams.get('subject'),'Kaufangebot: Nussbaum & Stockbuche');
+  assert.match(de.searchParams.get('body'),/^Liebes Edle Hölzer Team,\r\n\r\nkönnt ihr/);
+  assert.match(de.searchParams.get('body'),/Ausführung: Saftrille: Becken vorne rechts, Gravur/);
+  assert.match(de.searchParams.get('body'),/Pflegebalsam: bereits enthalten/);
+  for(const [status,label] of [['optional','Ja / Nein'],['selected','Ja']]){
+    const body=new URL(mailto('Brett','https://edlehoelzer.de/',[],false,status)).searchParams.get('body');
+    assert.ok(body.split('\r\n').includes('Pflegebalsam dazu? '+label));
+  }
+  assert.match(de.searchParams.get('body'),/\r\n\r\nArtikel und Ausführung\r\nProdukt:/);
+  assert.match(de.searchParams.get('body'),/\r\n\r\nKontakt und Lieferanschrift\r\nVor- und Nachname: \r\nStraße und Hausnummer: \r\nPLZ und Ort: \r\nLand: /);
+  const en=new URL(mailto('Care balm','https://edlehoelzer.de/en/produkte/beispiel/',[],true,'none'));
+  assert.match(en.searchParams.get('body'),/purchase quote.*including shipping/);
+  assert.match(en.searchParams.get('body'),/\r\n\r\nItem and selection\r\nProduct:/);
+  assert.match(en.searchParams.get('body'),/\r\n\r\nContact and delivery address\r\nFull name: \r\nStreet and house number: \r\nPostcode and city: \r\nCountry: /);
+  assert.doesNotMatch(en.searchParams.get('body'),/Selection:|Add care balm/);
+});

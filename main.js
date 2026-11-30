@@ -216,6 +216,31 @@ function supportsJuiceGrooveOption(product, rules) {
   return ((rules || {}).juiceGrooveOptionListingIds || []).map(String).indexOf(String(product.listingId)) !== -1;
 }
 
+function purchaseInquiryMailto(productName, productUrl, choices, english, balm) {
+  var subject = (english ? "Purchase quote: " : "Kaufangebot: ") + productName;
+  var lines = english ? [
+    "Dear Edle Hölzer team,", "",
+    "Could you send me a purchase quote for this item, including shipping?", "",
+    "Item and selection",
+    "Product: " + productName, "Product page: " + productUrl
+  ] : [
+    "Liebes Edle Hölzer Team,", "",
+    "könnt ihr mir bitte ein Kaufangebot für diesen Artikel inklusive Versand schicken?", "",
+    "Artikel und Ausführung",
+    "Produkt: " + productName, "Produktseite: " + productUrl
+  ];
+  if (choices.length) lines.push((english ? "Selection: " : "Ausführung: ") + choices.join(", "));
+  if (balm === "included") lines.push(english ? "Care balm: already included" : "Pflegebalsam: bereits enthalten");
+  if (balm === "selected") lines.push(english ? "Add care balm? Yes" : "Pflegebalsam dazu? Ja");
+  if (balm === "optional") lines.push(english ? "Add care balm? Yes / No" : "Pflegebalsam dazu? Ja / Nein");
+  lines.push("", ...(english ? [
+    "Contact and delivery address", "Full name: ", "Street and house number: ", "Postcode and city: ", "Country: "
+  ] : [
+    "Kontakt und Lieferanschrift", "Vor- und Nachname: ", "Straße und Hausnummer: ", "PLZ und Ort: ", "Land: "
+  ]), "", english ? "Thank you!" : "Vielen Dank!");
+  return "mailto:info@edlehoelzer.de?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(lines.join("\r\n"));
+}
+
 document.documentElement.classList.add("js");
 if (!document.querySelector('[data-photo-viewer-loader]')) {
   var photoStyle = document.createElement("link");
@@ -1826,6 +1851,7 @@ function initProductExperience() {
       if (!grooveProduct || !supportsJuiceGrooveOption(grooveProduct, purchaseRules) || !["continuous", "left", "right"].includes(grooveStyleInput.value)) return;
       purchaseSelections[grooveProduct.id] = purchaseSelections[grooveProduct.id] || {};
       purchaseSelections[grooveProduct.id].juiceGrooveStyle = grooveStyleInput.value;
+      updatePurchaseInquiryLink(grooveProduct);
       return;
     }
     var variantInput = event.target.closest("[data-purchase-variant]");
@@ -3345,7 +3371,36 @@ function initProductExperience() {
     var selectionNote = purchaseOptions(product).length || (product.variants || []).length
       ? (isEnglish ? "Choose your options in the Etsy listing. Your selection here is a price preview and is not transferred to Etsy." : "Deine Ausführung wählst du im Etsy-Angebot. Die Auswahl hier dient der Preisvorschau und wird nicht an Etsy übertragen.")
       : (isEnglish ? "Checkout takes place on Etsy. Check the final price and availability there." : "Der Kauf erfolgt über Etsy. Endpreis und Verfügbarkeit bestätigst du dort.");
-    return '<div class="productPreview__earlyPurchase"><a class="btn btn--emphasis" href="' + escapeAttribute(etsyActionUrl(product)) + '" target="_blank" rel="noopener" data-etsy-link data-product-etsy="' + escapeAttribute(product.id) + '">' + escapeHtml(isEnglish ? "Buy on Etsy" : "Bei Etsy kaufen") + '</a><span>' + escapeHtml(selectionNote) + '</span></div>';
+    var inquiryNote = isEnglish
+      ? "Prefer to buy without Etsy? We’ll check availability and email you a quote with the total price, bank details and payment reference. The enquiry is non-binding; payment is by bank transfer."
+      : "Lieber ohne Etsy? Wir prüfen die Verfügbarkeit und schicken dir ein Angebot mit Gesamtpreis, Kontodaten und Verwendungszweck. Die Anfrage ist unverbindlich. Du zahlst per Überweisung.";
+    return '<div class="productPreview__earlyPurchase"><div class="productPreview__purchaseChannels">' +
+      '<a class="btn btn--emphasis" href="' + escapeAttribute(etsyActionUrl(product)) + '" target="_blank" rel="noopener" data-etsy-link data-product-etsy="' + escapeAttribute(product.id) + '">' + escapeHtml(isEnglish ? "Buy on Etsy" : "Bei Etsy kaufen") + '</a>' +
+      '<a class="btn btn--secondary" data-purchase-inquiry href="' + escapeAttribute(productPurchaseInquiryUrl(product)) + '">' + escapeHtml(isEnglish ? "Request a quote by email" : "Kaufangebot per E-Mail anfragen") + '</a>' +
+      '</div><p>' + escapeHtml(inquiryNote) + '</p><p>' + escapeHtml(selectionNote) + '</p></div>';
+  }
+
+  function productPurchaseInquiryUrl(product) {
+    var selection = purchaseSelection(product), variant = purchaseVariant(product), choices = [];
+    if (variant) choices.push(isEnglish ? variant.nameEn : variant.name);
+    var options = purchaseOptions(product);
+    options.forEach(function (option) {
+      if (!selection[option.id] || option.id === "careBalm") return;
+      var style = option.id === "juiceGroove" && grooveStyles().find(function (choice) { return choice[0] === selection.juiceGrooveStyle; });
+      choices.push(option.label + (option.id === "juiceGroove" ? ": " + (style || grooveStyles()[0])[1] : ""));
+    });
+    var productUrl = product.productPath
+      ? new URL((isEnglish ? "/en" : "") + product.productPath, "https://edlehoelzer.de").href
+      : etsyActionUrl(product);
+    var balm = product.category === "care" ? "none" : careBalmIsIncluded(product) ? "included"
+      : selection.careBalm && options.some(function (option) { return option.id === "careBalm"; }) ? "selected" : "optional";
+    return purchaseInquiryMailto(displayProductName(product), productUrl, choices, isEnglish, balm);
+  }
+
+  function updatePurchaseInquiryLink(product) {
+    var activeOverlay = previewRoot();
+    var link = activeOverlay && activeOverlay.querySelector("[data-purchase-inquiry]");
+    if (link) link.href = productPurchaseInquiryUrl(product);
   }
 
   function renderPurchaseBenefit(product) {
@@ -3381,12 +3436,16 @@ function initProductExperience() {
     '</section>';
   }
 
+  function grooveStyles() {
+    return [["continuous",isEnglish?"Continuous":"Umlaufend"],["left",isEnglish?"Front left basin":"Becken vorne links"],["right",isEnglish?"Front right basin":"Becken vorne rechts"]];
+  }
+
   function renderGrooveChoices(product) {
     var selection = purchaseSelection(product), selected = selection.juiceGrooveStyle || "continuous";
-    var choices = [["continuous",isEnglish?"Continuous":"Umlaufend"],["left",isEnglish?"Front left basin":"Becken vorne links"],["right",isEnglish?"Front right basin":"Becken vorne rechts"]];
+    var choices = grooveStyles();
     return '<fieldset class="grooveChoices" data-groove-choices' + (selection.juiceGroove ? '' : ' hidden') + '><legend>' + (isEnglish?'Choose your juice groove':'Deine Saftrille auswählen') + '</legend><div class="grooveChoices__grid">' + choices.map(function(choice){
       return '<label class="grooveChoice"><img src="/assets/juice-groove-' + choice[0] + '.svg" alt="" width="240" height="200"><input type="radio" name="groove-' + escapeAttribute(product.id) + '" data-purchase-groove-style data-product-id="' + escapeAttribute(product.id) + '" value="' + choice[0] + '"' + (selected===choice[0]?' checked':'') + (selection.juiceGroove?'':' disabled') + '><span>' + escapeHtml(choice[1]) + '</span></label>';
-    }).join('') + '</div><p class="grooveChoices__note">' + (isEnglish?'Front edge at the bottom, viewed from your working position. Each design costs €15 extra. Schematic illustration; confirm the selected design on Etsy before ordering.':'Die Vorderkante ist unten, aus deiner Arbeitsposition betrachtet. Jede Ausführung kostet 15 € Aufpreis. Schematische Darstellung; bestätige die gewählte Form vor der Bestellung auf Etsy.') + '</p></fieldset>';
+    }).join('') + '</div><p class="grooveChoices__note">' + (isEnglish?'Front edge at the bottom, viewed from your working position. Each design costs €15 extra. Schematic illustration.':'Die Vorderkante ist unten, aus deiner Arbeitsposition betrachtet. Jede Ausführung kostet 15 € Aufpreis. Schematische Darstellung.') + '</p></fieldset>';
   }
 
   function renderPackageItems(product) {
@@ -3404,6 +3463,7 @@ function initProductExperience() {
     if (!activeOverlay) {
       return;
     }
+    updatePurchaseInquiryLink(product);
     var packageList = activeOverlay.querySelector('[data-product-package]');
     var grooveChoices = activeOverlay.querySelector('[data-groove-choices]');
     if (grooveChoices) {
