@@ -3116,8 +3116,7 @@ function initProductExperience() {
       options.push({
         id: "juiceGroove",
         label: labels.juiceGrooveOption,
-        price: product.juiceGroovePriceOnEtsy ? 0 : Number(optionPrices.juiceGroove || 0),
-        priceOnEtsy: product.juiceGroovePriceOnEtsy === true
+        price: Number(optionPrices.juiceGroove || 0)
       });
     }
 
@@ -3146,7 +3145,7 @@ function initProductExperience() {
     }
 
     return options.filter(function (option) {
-      return option.price > 0 || option.priceOnEtsy;
+      return option.price > 0;
     });
   }
 
@@ -3228,9 +3227,6 @@ function initProductExperience() {
 
   function purchasePriceLabel(product) {
     var selection = purchaseSelection(product);
-    if (product.juiceGroovePriceOnEtsy && selection.juiceGroove) {
-      return isEnglish ? "Your selection" : "Deine Ausführung";
-    }
     var hasSelection = purchaseOptions(product).some(function (option) {
       return selection[option.id];
     });
@@ -3238,9 +3234,6 @@ function initProductExperience() {
   }
 
   function purchasePriceText(product) {
-    if (product.juiceGroovePriceOnEtsy && purchaseSelection(product).juiceGroove) {
-      return isEnglish ? "Price on Etsy" : "Preis auf Etsy";
-    }
     var total = purchaseTotal(product);
     if (!Number.isFinite(total)) {
       return displayPriceLabel(product);
@@ -3349,9 +3342,7 @@ function initProductExperience() {
     if (!hasVerifiedListing(product)) {
       return "";
     }
-    var selectionNote = product.juiceGroovePriceOnEtsy
-      ? (isEnglish ? "Confirm the groove style and final price on Etsy. Your selection here is not transferred." : "Saftrillenform und Endpreis bestätigst du auf Etsy. Die Auswahl hier wird nicht übertragen.")
-      : purchaseOptions(product).length || (product.variants || []).length
+    var selectionNote = purchaseOptions(product).length || (product.variants || []).length
       ? (isEnglish ? "Choose your options in the Etsy listing. Your selection here is a price preview and is not transferred to Etsy." : "Deine Ausführung wählst du im Etsy-Angebot. Die Auswahl hier dient der Preisvorschau und wird nicht an Etsy übertragen.")
       : (isEnglish ? "Checkout takes place on Etsy. Check the final price and availability there." : "Der Kauf erfolgt über Etsy. Endpreis und Verfügbarkeit bestätigst du dort.");
     return '<div class="productPreview__earlyPurchase"><a class="btn btn--emphasis" href="' + escapeAttribute(etsyActionUrl(product)) + '" target="_blank" rel="noopener" data-etsy-link data-product-etsy="' + escapeAttribute(product.id) + '">' + escapeHtml(isEnglish ? "Buy on Etsy" : "Bei Etsy kaufen") + '</a><span>' + escapeHtml(selectionNote) + '</span></div>';
@@ -3383,8 +3374,7 @@ function initProductExperience() {
             (option.id === 'careBalm' ? '<small class="productPreview__optionNote">' + escapeHtml(labels.careBalmOptionNote) + '</small>' : '') +
             (Number.isFinite(option.regularPrice) ? '<small>' + escapeHtml(labels.regularPrice) + ' ' + escapeHtml(formatCurrency(option.regularPrice)) + '</small>' : "") +
           '</span>';
-          var optionPrice = option.priceOnEtsy ? (isEnglish ? "Price on Etsy" : "Preis auf Etsy") : "+ " + formatCurrency(option.price);
-          return '<label class="productPreview__option"' + (hidden ? " hidden" : "") + ' data-purchase-option-row="' + escapeAttribute(option.id) + '"><input type="checkbox" data-purchase-option="' + escapeAttribute(option.id) + '" data-product-id="' + escapeAttribute(product.id) + '"' + (selection[option.id] ? " checked" : "") + '>' + optionCopy + '<strong>' + escapeHtml(optionPrice) + '</strong></label>';
+          return '<label class="productPreview__option"' + (hidden ? " hidden" : "") + ' data-purchase-option-row="' + escapeAttribute(option.id) + '"><input type="checkbox" data-purchase-option="' + escapeAttribute(option.id) + '" data-product-id="' + escapeAttribute(product.id) + '"' + (selection[option.id] ? " checked" : "") + '>' + optionCopy + '<strong>+ ' + escapeHtml(formatCurrency(option.price)) + '</strong></label>';
         }).join("") +
       '</div>' : "") +
       (supportsJuiceGrooveOption(product, purchaseRules) ? renderGrooveChoices(product) : "") +

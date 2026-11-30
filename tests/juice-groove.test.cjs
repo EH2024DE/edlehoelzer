@@ -28,10 +28,10 @@ test('schematics are original generic drawings without embedded Etsy arrows or p
  }
 });
 
-test('the walnut and spalted beech board offers groove styles without an unverified surcharge',()=>{
+test('the walnut and spalted beech board offers groove styles at the standard surcharge',()=>{
  const product=data.products.find(p=>p.listingId==='4629214865');
  assert.ok(supports(product,data.purchaseRules));
- assert.equal(product.juiceGroovePriceOnEtsy,true);
+ assert.equal(data.purchaseRules.optionPrices.juiceGroove,15);
  const video=product.videos[0];
  assert.ok(fs.statSync(video.src.slice(1)).size<2_000_000);
  assert.ok(fs.statSync(video.poster.slice(1)).size<100_000);
