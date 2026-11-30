@@ -44,8 +44,9 @@ test('purchase enquiry preserves the product and selection in a localized mailto
     const body=new URL(mailto('Brett','https://edlehoelzer.de/',[],false,status)).searchParams.get('body');
     assert.ok(body.split('\r\n').includes('Pflegebalsam dazu? '+label));
   }
-  assert.match(de.searchParams.get('body'),/Liefer-PLZ und Land/);
+  assert.match(de.searchParams.get('body'),/Vor- und Nachname: \r\nLieferanschrift:\r\nStraße und Hausnummer: \r\nPLZ und Ort: \r\nLand: /);
   const en=new URL(mailto('Care balm','https://edlehoelzer.de/en/produkte/beispiel/',[],true,'none'));
-  assert.match(en.searchParams.get('body'),/non-binding purchase quote.*including shipping/);
+  assert.match(en.searchParams.get('body'),/purchase quote.*including shipping/);
+  assert.match(en.searchParams.get('body'),/Full name: \r\nDelivery address:\r\nStreet and house number: \r\nPostcode and city: \r\nCountry: /);
   assert.doesNotMatch(en.searchParams.get('body'),/Selection:|Add care balm/);
 });

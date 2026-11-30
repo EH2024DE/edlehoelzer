@@ -220,18 +220,22 @@ function purchaseInquiryMailto(productName, productUrl, choices, english, balm) 
   var subject = (english ? "Purchase quote: " : "Kaufangebot: ") + productName;
   var lines = english ? [
     "Dear Edle Hölzer team,", "",
-    "Could you send me a non-binding purchase quote for this item, including shipping?",
+    "Could you send me a purchase quote for this item, including shipping?",
     "Product: " + productName, "Product page: " + productUrl
   ] : [
     "Liebes Edle Hölzer Team,", "",
-    "könnt ihr mir bitte ein unverbindliches Kaufangebot für diesen Artikel inklusive Versand schicken?",
+    "könnt ihr mir bitte ein Kaufangebot für diesen Artikel inklusive Versand schicken?",
     "Produkt: " + productName, "Produktseite: " + productUrl
   ];
   if (choices.length) lines.push((english ? "Selection: " : "Ausführung: ") + choices.join(", "));
   if (balm === "included") lines.push(english ? "Care balm: already included" : "Pflegebalsam: bereits enthalten");
   if (balm === "selected") lines.push(english ? "Add care balm? Yes" : "Pflegebalsam dazu? Ja");
   if (balm === "optional") lines.push(english ? "Add care balm? Yes / No" : "Pflegebalsam dazu? Ja / Nein");
-  lines.push("", english ? "Delivery postcode and country: " : "Liefer-PLZ und Land: ", "", english ? "Thank you!" : "Vielen Dank!");
+  lines.push("", ...(english ? [
+    "Full name: ", "Delivery address:", "Street and house number: ", "Postcode and city: ", "Country: "
+  ] : [
+    "Vor- und Nachname: ", "Lieferanschrift:", "Straße und Hausnummer: ", "PLZ und Ort: ", "Land: "
+  ]), "", english ? "Thank you!" : "Vielen Dank!");
   return "mailto:info@edlehoelzer.de?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(lines.join("\r\n"));
 }
 
