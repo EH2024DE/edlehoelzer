@@ -38,7 +38,8 @@ export function createBackGeometry(w, d, crop, frameWidth = 0) {
 }
 
 // The opening is made to fit the board; base and rails stay 2 cm thick.
-export function createHolder(map, thickness=5) {
+export function createHolder(map, thickness=5, matching=null) {
+  if(matching)return createMatchingHolder(map,matching.w,matching.d,thickness);
   const holder = new THREE.Group();
   const material = new THREE.MeshStandardMaterial({map,roughness:.85});
   const base = new THREE.Mesh(new RoundedBoxGeometry(20,2,thickness+4,3,.15),material);
@@ -49,6 +50,33 @@ export function createHolder(map, thickness=5) {
     rail.position.set(0,6,z);
     holder.add(rail);
   }
+  return holder;
+}
+
+function createMatchingHolder(map,w,h,opening) {
+  // The product's included stand has full-height panels with rounded top corners.
+  const holder = new THREE.Group(), rail=(8-opening)/2, bevel=.12, radius=1.1;
+  const material=new THREE.MeshStandardMaterial({map,roughness:.85});
+  const base=new THREE.Mesh(new RoundedBoxGeometry(w,2,opening+.2,3,.08),material);
+  base.position.y=1;holder.add(base);
+  const x=w/2-bevel, y=h/2-bevel, outline=new THREE.Shape();
+  outline.moveTo(-x,-y);
+  outline.lineTo(x,-y);
+  outline.lineTo(x,y-radius);
+  outline.absarc(x-radius,y-radius,radius,0,Math.PI/2,false);
+  outline.lineTo(-x+radius,y);
+  outline.absarc(-x+radius,y-radius,radius,Math.PI/2,Math.PI,false);
+  outline.closePath();
+  const geometry=new THREE.ExtrudeGeometry(outline,{depth:rail-2*bevel,bevelEnabled:true,
+    bevelSize:bevel,bevelThickness:bevel,bevelSegments:3,curveSegments:12});
+  geometry.translate(0,0,-rail/2+bevel);
+  const {position,uv}=geometry.attributes;
+  for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/w,.5+position.getY(i)/h);
+  for(const z of [-1,1]){
+    const panel=new THREE.Mesh(geometry.clone(),material);
+    panel.position.set(0,h/2,z*(opening+rail)/2);holder.add(panel);
+  }
+  geometry.dispose();
   return holder;
 }
 

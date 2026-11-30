@@ -1,6 +1,7 @@
 // Translate display copy only; catalog values stay unchanged for matching and analytics.
 var EdleProductCopy = (function () {
   var names = {
+    "Stirnholz-Schneidebrett aus Nussbaum & Stockbuche": "Walnut & spalted beech end-grain cutting board",
     // BEGIN reviewed product names
     "Buttermesser aus Eiche, Nussbaum, Zwetschge & Esche": "Wooden butter knife – Oak, walnut, plum & ash",
     "Teigschaber aus Holz": "Wooden dough scraper",
@@ -89,6 +90,9 @@ var EdleProductCopy = (function () {
     "Erbstück No. 004 – Eiche & Buche": "Erbstück No. 004 – Oak & beech"
   };
   var phrases = {
+    "Amerikanische Schwarznuss und Stockbuche": "American black walnut and spalted beech",
+    "43 × 32 × 4,5 cm: massives Stirnholz aus Schwarznuss und Stockbuche mit durchlaufenden hellen Linien. Passender Halter und Pflegebalsam inklusive.": "43 × 32 × 4.5 cm: solid black walnut and spalted beech end grain with continuous light lines. Matching stand and care balm included.",
+    "Amerikanische Schwarznuss und regionale Stockbuche bilden ein geometrisches Muster. Das 3,7 kg schwere Brett hat seitliche Griffmulden und rutschfeste Gummifüße. Optionale Gravur und Saftrille werden im Etsy-Angebot gewählt.": "American black walnut and regional spalted beech form a geometric pattern. The 3.7 kg board has recessed grips and non-slip rubber feet. Choose optional engraving and a juice groove in the Etsy listing.",
     "Nussbaum, Zwetschge, Esche oder Eiche, ca. 17 cm lang und ca. 8 mm stark.": "Walnut, plum, ash or oak, approx. 17 cm long and 8 mm thick.",
     "Massiver Teigschaber aus Eiche, Nussbaum, Esche, Rotbuche, Ahorn, Kambala, Meranti oder Kastanie, je nach aktueller Auswahl. Ca. 9 × 13 cm.": "Solid wood dough scraper in oak, walnut, ash, beech, maple, Kambala, meranti or chestnut, depending on the current selection. Approx. 9 × 13 cm.",
     "Eiche, Nussbaum, Esche, Rotbuche, Kastanie, Kambala oder Wenge, je nach aktueller Auswahl.": "Oak, walnut, ash, beech, chestnut, Kambala or wenge, depending on the current selection.",

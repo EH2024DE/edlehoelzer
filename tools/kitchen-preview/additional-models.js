@@ -1,5 +1,11 @@
 // Reviewed surface corners in normalized source-photo coordinates, clockwise.
 export default {
+  stockbuche: { listingId:'4629214865',name:'Nussbaum & Stockbuche Stirnholz',nameEn:'Walnut & spalted beech end grain',
+    w:43,d:32,h:4.5,image:'/assets/stockbuche/11.jpg',
+    quad:[.122,.062,.883,.058,.881,.916,.117,.911],
+    back:{image:'/assets/stockbuche/6.jpg',w:43,d:32,quad:[.313,.262,.692,.258,.693,.681,.317,.683]},
+    matchingHolder:{image:'/assets/stockbuche/9.jpg',w:15,d:10,quad:[.289,.385,.607,.458,.607,.683,.286,.594]},
+    rubberFeet:true },
   premiumOak: { listingId:'4417507555',variant:'oak',name:'Eiche Stirnholz – Mit Griffen',nameEn:'Oak end grain – With handles',w:60,d:40,h:5,approximateDimensions:true,
     availability:'made_to_order',
     image:'/assets/review/4417507555.jpg',quad:[.218,.151,.784,.188,.784,.742,.218,.799],handles:true,
