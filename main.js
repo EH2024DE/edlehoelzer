@@ -216,18 +216,21 @@ function supportsJuiceGrooveOption(product, rules) {
   return ((rules || {}).juiceGrooveOptionListingIds || []).map(String).indexOf(String(product.listingId)) !== -1;
 }
 
-function purchaseInquiryMailto(productName, productUrl, choices, english) {
+function purchaseInquiryMailto(productName, productUrl, choices, english, balm) {
   var subject = (english ? "Purchase quote: " : "Kaufangebot: ") + productName;
   var lines = english ? [
-    "Hello Edle Hölzer,", "",
+    "Dear Edle Hölzer team,", "",
     "Could you send me a non-binding purchase quote for this item, including shipping?",
     "Product: " + productName, "Product page: " + productUrl
   ] : [
-    "Hallo Edle Hölzer,", "",
-    "Könnt ihr mir bitte ein unverbindliches Kaufangebot für diesen Artikel inklusive Versand schicken?",
+    "Liebes Edle Hölzer Team,", "",
+    "könnt ihr mir bitte ein unverbindliches Kaufangebot für diesen Artikel inklusive Versand schicken?",
     "Produkt: " + productName, "Produktseite: " + productUrl
   ];
   if (choices.length) lines.push((english ? "Selection: " : "Ausführung: ") + choices.join(", "));
+  if (balm === "included") lines.push(english ? "Care balm: already included" : "Pflegebalsam: bereits enthalten");
+  if (balm === "selected") lines.push(english ? "Add care balm? Yes" : "Pflegebalsam dazu? Ja");
+  if (balm === "optional") lines.push(english ? "Add care balm? Yes / No" : "Pflegebalsam dazu? Ja / Nein");
   lines.push("", english ? "Delivery postcode and country: " : "Liefer-PLZ und Land: ", "", english ? "Thank you!" : "Vielen Dank!");
   return "mailto:info@edlehoelzer.de?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(lines.join("\r\n"));
 }
@@ -3374,15 +3377,18 @@ function initProductExperience() {
   function productPurchaseInquiryUrl(product) {
     var selection = purchaseSelection(product), variant = purchaseVariant(product), choices = [];
     if (variant) choices.push(isEnglish ? variant.nameEn : variant.name);
-    purchaseOptions(product).forEach(function (option) {
-      if (!selection[option.id] || (option.id === "careBalm" && careBalmIsIncluded(product))) return;
+    var options = purchaseOptions(product);
+    options.forEach(function (option) {
+      if (!selection[option.id] || option.id === "careBalm") return;
       var style = option.id === "juiceGroove" && grooveStyles().find(function (choice) { return choice[0] === selection.juiceGrooveStyle; });
       choices.push(option.label + (option.id === "juiceGroove" ? ": " + (style || grooveStyles()[0])[1] : ""));
     });
     var productUrl = product.productPath
       ? new URL((isEnglish ? "/en" : "") + product.productPath, "https://edlehoelzer.de").href
       : etsyActionUrl(product);
-    return purchaseInquiryMailto(displayProductName(product), productUrl, choices, isEnglish);
+    var balm = product.category === "care" ? "none" : careBalmIsIncluded(product) ? "included"
+      : selection.careBalm && options.some(function (option) { return option.id === "careBalm"; }) ? "selected" : "optional";
+    return purchaseInquiryMailto(displayProductName(product), productUrl, choices, isEnglish, balm);
   }
 
   function updatePurchaseInquiryLink(product) {
