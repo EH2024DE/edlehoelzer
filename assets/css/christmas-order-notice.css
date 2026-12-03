@@ -34,7 +34,7 @@
 .ds-site .christmasNotice__actions a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
 .ds-site .christmasNotice__customLink { text-decoration: underline; text-underline-offset: 3px; }
 .ds-site .christmasNotice [hidden],
-.ds-site:has([data-consent-root], dialog[open], .mobileMenu.is-open) .christmasNotice { display: none; }
+.ds-site:has([data-consent-root], [data-consent-modal], dialog[open], .mobileMenu.is-open) .christmasNotice { display: none; }
 @media (max-width: 600px) {
   .ds-site .christmasNotice { width: calc(100% - 24px); padding: 14px; }
 }
