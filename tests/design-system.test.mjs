@@ -124,7 +124,7 @@ test('financial calculations and delivery rules stay unchanged during option UI 
   for(const product of catalogAfter.products.filter(p=>p.inventoryCheckedAt)){
     const original=catalogBefore.products.find(p=>p.id===product.id);
     if(product.availabilityStatus==='unavailable')assert.ok(Date.parse(product.inventoryCheckedAt)<=Date.parse(snapshot.checkedAt));
-    else assert.equal(product.inventoryCheckedAt,snapshot.checkedAt);
+    else assert.equal(product.inventoryCheckedAt,snapshot.checkedAtByListing?.[product.listingId] ?? snapshot.checkedAt);
     if(product.availabilityStatus==='unavailable'){
       assert.ok(!Object.hasOwn(snapshot.quantities,product.listingId));
       assert.ok(['1803930088','4370769708'].includes(product.listingId));
@@ -132,18 +132,27 @@ test('financial calculations and delivery rules stay unchanged during option UI 
     }else assert.equal(product.stock,snapshot.quantities[product.listingId]);
     product.stock=original.stock;delete product.inventoryCheckedAt;
   }
-  // Only the six individually confirmed sold-out boards may change these fields.
-  for(const id of ['1841836619','1886613306','4417621529','4380304814','1850610674','1774262638']){
+  for(const id of ['1841836619','1886613306','4417621529','4380304814','1850610674','1774262638','4380062082']){
     assert.equal(snapshot.quantities[id],0);
     const product=catalogAfter.products.find(p=>p.listingId===id),original=catalogBefore.products.find(p=>p.listingId===id);
-    for(const key of ['active','stock','availabilityStatus','directListingUrlVerified','visibility','inspirationOnly','soldReason','replacementStrategy','requestUrl']){
+    if(id==='4380062082')assert.equal(product.featured,false);
+    for(const key of ['active','stock','featured','availabilityStatus','directListingUrlVerified','visibility','inspirationOnly','soldReason','replacementStrategy','requestUrl']){
       if(key in original)product[key]=original[key];else delete product[key];
     }
   }
-  assert.equal(catalogAfter.updatedAt,snapshot.checkedAt.slice(0,10));
+  for(const [id,price,label] of [['1783359006',189.99,'ab 189,99 EUR'],['1818046728',69.70,'ab 69,70 EUR']]){
+    const product=catalogAfter.products.find(p=>p.listingId===id),original=catalogBefore.products.find(p=>p.listingId===id);
+    assert.equal(product.priceOrder,price);
+    assert.equal(product.priceLabel,label);
+    assert.equal(product.priceVerifiedAt,'2026-12-03');
+    product.priceOrder=original.priceOrder;
+    product.priceLabel=original.priceLabel;
+    if('priceVerifiedAt' in original)product.priceVerifiedAt=original.priceVerifiedAt;else delete product.priceVerifiedAt;
+  }
+  assert.equal(catalogAfter.updatedAt,[snapshot.checkedAt,...Object.values(snapshot.checkedAtByListing ?? {})].sort().at(-1).slice(0,10));
   catalogAfter.updatedAt=catalogBefore.updatedAt;
   catalogApproval.restoreApprovedWoodCopy(catalogBefore,catalogAfter);
-  assert.deepEqual(catalogAfter,catalogBefore,'only confirmed availability and documented wood copy may change; prices remain intact');
+  assert.deepEqual(catalogAfter,catalogBefore,'only confirmed availability, reviewed prices and documented wood copy may change');
 });
 test('reference runtime changes only four CSS-loading guards, not financial or product logic',()=>{
   const source=fs.readFileSync(path.join(root,'main.js'),'utf8');
