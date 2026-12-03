@@ -11,7 +11,11 @@ test('stock statements expire and never turn made-to-order or archived products 
   assert.match(inventoryText({...product,active:false},false,now),/nicht verfügbar/);
 });
 test('public snapshot contains only listing-level public quantities, not customer data',()=>{
-  assert.deepEqual(Object.keys(snapshot).sort(),['checkedAt','quantities','source']);
+  assert.deepEqual(Object.keys(snapshot).sort(),['checkedAt','checkedAtByListing','quantities','source']);
+  for(const [id,checkedAt] of Object.entries(snapshot.checkedAtByListing)){
+    assert.ok(Object.hasOwn(snapshot.quantities,id));
+    assert.ok(Date.parse(checkedAt)>=Date.parse(snapshot.checkedAt));
+  }
   for(const [id,quantity] of Object.entries(snapshot.quantities)){assert.match(id,/^\d+$/);assert.ok(Number.isInteger(quantity)&&quantity>=0);}
   for(const p of data.products.filter(p=>p.inventoryCheckedAt&&p.active))assert.equal(p.stock,snapshot.quantities[p.listingId]);
   assert.equal(data.products.find(p=>p.listingId==='4599650982').availabilityStatus,'available');

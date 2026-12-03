@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-25",
+  "updatedAt": "2026-12-03",
   "source": "Etsy Live-Abgleich 2026-09-07",
   "sourceNote": "Produktdaten wurden gegen den aktuellen Etsy-Shop abgeglichen. Aktive Listing-Titel und Verfügbarkeit werden zentral synchronisiert; bewusst als verkauft markierte Einzelstücke bleiben archiviert.",
   "purchaseRules": {
@@ -157,7 +157,7 @@
       "segment": "Zubehoer",
       "priceLabel": "ab 25,99 EUR",
       "priceOrder": 25.99,
-      "stock": 42,
+      "stock": 51,
       "shortDescription": "Massiver Teigschaber aus Eiche, Nussbaum, Esche, Rotbuche, Ahorn, Kambala, Meranti oder Kastanie, je nach aktueller Auswahl. Ca. 9 × 13 cm.",
       "longDescription": "Holz-Teigschaber aus Massivholz für Backen, Kochen und Küchenarbeit. Handgefertigt in unserer Manufaktur in Mittelhessen aus Eiche, Nussbaum, Esche, Rotbuche, Ahorn, Kambala, Meranti oder Kastanie, je nach aktueller Auswahl. Ein kompakter Küchenhelfer mit klarer Form, angenehmer Haptik und vielseitiger Funktion: Teig teilen und formen oder Schnittgut vom Schneidebrett aufnehmen. Die aktuell bestellbaren Holzarten findest du im Etsy-Angebot.",
       "badges": [
@@ -247,7 +247,7 @@
           "labelEn": "1 dough scraper in your chosen wood"
         }
       ],
-      "inventoryCheckedAt": "2026-11-25T14:23:55.110Z"
+      "inventoryCheckedAt": "2026-12-03T13:56:16.392Z"
     },
     {
       "id": "etsy-export-02-schneidebrett-buche-stirnholz-handgefertigt-besondere-jahresring-struktu",
@@ -552,8 +552,9 @@
       "name": "Stirnholz Schneidebrett aus sibirischer Lärche, handgefertigt in kompakter Größe, ideales Geschenk",
       "category": "board",
       "segment": "Stirnholz",
-      "priceLabel": "ab 79,99 EUR",
-      "priceOrder": 79.99,
+      "priceLabel": "ab 69,70 EUR",
+      "priceOrder": 69.70,
+      "priceVerifiedAt": "2026-12-03",
       "stock": 7,
       "shortDescription": "Stirnholz, Esche, Laerche, 28 x 26 x 3,3 cm.",
       "longDescription": "Stirnholz Schneidebrett aus sibirischer Lärche – kompakt, massiv, für den täglichen Einsatz Dieses Stirnholz-Schneidebrett aus sibirischer Lärche ist bewusst auf Funktion und Material reduziert. Massiv gefertigt, kompakt im Format und zuverlässig im Alltag – für Küchen, in denen regelmäßig gearbeitet wird. Die sibirische Lärche wächst unter rauen.",
@@ -1487,7 +1488,7 @@
       "segment": "Schneidebrett",
       "priceLabel": "ab 59,99 EUR",
       "priceOrder": 59.99,
-      "stock": 3,
+      "stock": 2,
       "shortDescription": "Langholz, Kambala, 35 × 22,5 × 2,3 cm.",
       "longDescription": "Dieses handliche Schneidebrett aus schimmerndem Kambala Flankenholz verbindet Funktionalität mit Eleganz. Die kompakte Größe von 35x22,5x2,3 cm macht es perfekt für Küchen mit weniger Arbeitsfläche oder als treuer Begleiter für den schnellen Einsatz. Die glänzende Oberfläche des Kambalaholzes ist ein echter Hingucker, ideal zum Anrichten von Käseplatten,.",
       "badges": [
@@ -1560,7 +1561,7 @@
       ],
       "titleVerifiedAt": "2026-10-26",
       "productPath": "/produkte/kambala-schneidebrett/",
-      "inventoryCheckedAt": "2026-11-25T14:23:55.110Z"
+      "inventoryCheckedAt": "2026-12-03T13:56:16.392Z"
     },
     {
       "id": "etsy-export-15-pfannenwender-aus-massivholz-handgemachter-kuchenhelfer-aus-eiche-nussba",
@@ -2665,7 +2666,7 @@
       "segment": "Stirnholz",
       "priceLabel": "ab 259,99 EUR",
       "priceOrder": 259.99,
-      "stock": 1,
+      "stock": 0,
       "shortDescription": "Stirnholz, Esche, 41 x 40 x 4,8 cm, 5,8 kg.",
       "longDescription": "Ein echter Koloss: Dieses massive Schneidebrett aus Esche misst 41 x 40 x 4,8 cm und bringt stolze 5,8 kg auf die Waage. Die symmetrisch eingesetzten schwarzen Inlay-Klammern machen natürliche Risse im Holz zu einem Statement. Ein Brett für Generationen. Dieses massive Schneidebrett aus Esche ist für jede Herausforderung bereit – egal ob beim Barbecue, als.",
       "badges": [
@@ -2689,9 +2690,9 @@
         "https://i.etsystatic.com/54205761/r/il/3f4fc9/7298345025/il_fullxfull.7298345025_3hcf.jpg"
       ],
       "etsyUrl": "https://www.etsy.com/de/listing/4380062082/end-grain-ash-wood-chopping-board-41-x",
-      "directListingUrlVerified": true,
-      "featured": true,
-      "active": true,
+      "directListingUrlVerified": false,
+      "featured": false,
+      "active": false,
       "needsReview": false,
       "dataVerified": true,
       "imageVerified": true,
@@ -2729,7 +2730,12 @@
       "displayName": "Esche Stirnholzbrett – 41 × 40 cm",
       "deliveryDays": "2–3 Werktage",
       "etsyListingUrl": "https://www.etsy.com/de/listing/4380062082/end-grain-ash-wood-chopping-board-41-x",
-      "availabilityStatus": "available",
+      "availabilityStatus": "sold",
+      "visibility": "inspiration",
+      "inspirationOnly": true,
+      "soldReason": "Etsy listing confirmed sold_out on 2026-12-03",
+      "replacementStrategy": "request_similar",
+      "requestUrl": "/schneidebrett-nach-mass/",
       "videos": [
         {
           "src": "/assets/product-videos/esche-mit-klammern-etsy.mp4",
@@ -2739,7 +2745,7 @@
       ],
       "titleVerifiedAt": "2026-10-26",
       "productPath": "/produkte/esche-stirnholzbrett-41x40/",
-      "inventoryCheckedAt": "2026-11-25T14:23:55.110Z"
+      "inventoryCheckedAt": "2026-12-03T13:58:06.115Z"
     },
     {
       "id": "etsy-export-27-stirnholz-schneidebrett-aus-tropenholz-massivholzbrett-mit-praktischen-g",
@@ -2971,8 +2977,9 @@
       "name": "Schneidebrett Stirnholz Buchenholz 53 x 36 x 4 cm, Großes Hackbrett in Schachbrettmuster",
       "category": "board",
       "segment": "Stirnholz",
-      "priceLabel": "ab 175,99 EUR",
-      "priceOrder": 175.99,
+      "priceLabel": "ab 189,99 EUR",
+      "priceOrder": 189.99,
+      "priceVerifiedAt": "2026-12-03",
       "stock": 1,
       "shortDescription": "Stockbuche in Stirnholz-Bauweise mit Schachbrettmuster, 53 × 36 × 4 cm.",
       "longDescription": "Erlebe höchste Qualität mit unserem massiven Schneidebrett aus Stockbuche – langlebig, robust und mit elegantem Schachbrettmuster. Das widerstandsfähige Buchenholz sorgt für eine besonders schnittfeste und stabile Oberfläche, ideal für den täglichen Einsatz in der Küche. Jedes handgefertigte Schneidebrett ist ein Unikat und wird in einer limitierten.",
@@ -4296,7 +4303,7 @@
       "segment": "Langholz",
       "priceLabel": "ab 65,99 EUR",
       "priceOrder": 65.99,
-      "stock": 2,
+      "stock": 4,
       "shortDescription": "Massive Eiche mit Astloch; gerade Kante 34 × 20,5 × 3,6 cm oder Schweizer Kante 38 × 20,5 × 3,3 cm.",
       "longDescription": "Ein massives Eichenbrett in Flankenholz-Bauweise für tägliche Schneidarbeiten, Brotzeit und das Anrichten direkt in der Küche. Sichtbare Astlöcher bleiben Teil des Materialbilds. Zur Auswahl stehen eine klare gerade Kante und eine handwerklich stärker betonte Schweizer Kante.",
       "badges": [
@@ -4371,7 +4378,7 @@
       ],
       "titleVerifiedAt": "2026-10-26",
       "productPath": "/produkte/eiche-langholzbrett/",
-      "inventoryCheckedAt": "2026-11-25T14:23:55.110Z"
+      "inventoryCheckedAt": "2026-12-03T13:56:16.392Z"
     },
     {
       "id": "etsy-live-20260619-holz-teigschaber-set",
