@@ -36,6 +36,8 @@ function staticCards(products,english){
 export function refineHomepage(document,reference){
   if(reference.template!=='home')return;
   const english=reference.route.startsWith('/en/'),nodes=walk(document);
+  const head=nodes.find(n=>n.tagName==='head');
+  for(const node of parseFragment('<link rel="stylesheet" href="/assets/css/christmas-order-notice.css"><script defer src="/assets/js/christmas-order-notice.js"></script>').childNodes)append(head,node);
   for(const link of nodes.filter(n=>n.tagName==='a'&&has(n.parentNode,'hero__actions')))link.attrs=link.attrs.filter(a=>a.name!=='data-umami-event');
   const languageMenu=nodes.find(n=>has(n,'mobileMenu__lang'));
   if(languageMenu)remove(languageMenu);
