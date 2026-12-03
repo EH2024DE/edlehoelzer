@@ -1,14 +1,15 @@
 .ds-site .christmasNotice {
   position: fixed;
   z-index: 185;
-  inset-inline-start: 20px;
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   width: min(390px, calc(100% - 40px));
   max-height: 65dvh;
   overflow: auto;
   box-sizing: border-box;
   padding: 18px;
-  background: #fff3e1;
+  background: #fdf8f0;
   color: var(--color-text, #242723);
   border: 1px solid #d6b38d;
   border-top: 4px solid #9c6036;
@@ -35,6 +36,5 @@
 .ds-site .christmasNotice [hidden],
 .ds-site:has([data-consent-root], dialog[open], .mobileMenu.is-open) .christmasNotice { display: none; }
 @media (max-width: 600px) {
-  .ds-site .christmasNotice { inset-inline-start: 12px; width: calc(100% - 24px); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); padding: 14px; }
-  .ds-site:has(.christmasNotice) .backToTop { visibility: hidden; }
+  .ds-site .christmasNotice { width: calc(100% - 24px); padding: 14px; }
 }
