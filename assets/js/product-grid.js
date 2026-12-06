@@ -95,6 +95,9 @@
     var productName = EdleProductCopy.text(product.displayName || displayProductName(product), isEnglish);
     var previewLabel = isEnglish ? "View " + productName : productName + " ansehen";
     var compareLabel = isEnglish ? "Compare " + productName : productName + " vergleichen";
+    var segment = homepage && product.availabilityStatus === "made_to_order"
+      ? (isEnglish ? "Made to order" : "Auf Bestellung")
+      : EdleProductCopy.text(product.segment || product.category || (isEnglish ? "Product" : "Produkt"), isEnglish);
 
     return '<article class="' + productCardClass(product) + '">' +
       '<button class="productCard__link productCard__previewLink" type="button" aria-label="' + escapeAttribute(previewLabel) + '" data-product-preview="' + escapeAttribute(product.id) + '" data-product-source="landing">' +
@@ -103,7 +106,7 @@
         '</span>' +
       '</button>' +
       '<div class="productCard__body">' +
-          '<p class="productCard__segment">' + escapeHtml(EdleProductCopy.text(product.segment || product.category || (isEnglish ? "Product" : "Produkt"), isEnglish)) + '</p>' +
+          '<p class="productCard__segment">' + escapeHtml(segment) + '</p>' +
           '<h3 class="productCard__name">' + escapeHtml(productName) + '</h3>' +
           renderCardMeta(product, isEnglish) +
           '<div class="productCard__footer">' +
