@@ -28,7 +28,10 @@ for (const en of [false, true]) {
     const description = en ? copy.text(p.shortDescription || p.displayName, true) : (p.shortDescription || p.displayName || p.name);
     const sold = p.availabilityStatus === 'sold';
     const available = p.active === true && ['available', 'made_to_order'].includes(p.availabilityStatus) && (p.availabilityStatus === 'made_to_order' || !(Number.isFinite(p.stock) && p.stock <= 0));
-    const status = sold ? (en ? 'Sold · One-of-a-kind inspiration' : 'Verkauft · Ein Unikat als Inspiration') : available ? (p.availabilityStatus === 'made_to_order' ? (en ? 'Made to order' : 'Auf Bestellung') : (en ? 'Available' : 'Verfügbar')) : (en ? 'Currently unavailable' : 'Aktuell nicht verfügbar');
+    const archivedBoard = sold && p.visibility === 'archive' && p.category === 'board';
+    const status = sold ? (archivedBoard ? (en ? 'Currently sold out' : 'Aktuell ausverkauft') : (en ? 'Sold · One-of-a-kind inspiration' : 'Verkauft · Ein Unikat als Inspiration')) : available ? (p.availabilityStatus === 'made_to_order' ? (en ? 'Made to order' : 'Auf Bestellung') : (en ? 'Available' : 'Verfügbar')) : (en ? 'Currently unavailable' : 'Aktuell nicht verfügbar');
+    const inquiryLink = en ? (p.requestUrlEn || 'mailto:info@edlehoelzer.de?subject=Custom%20board%20inquiry') : (p.requestUrl || '/schneidebrett-nach-mass/');
+    const inquiryNote = archivedBoard ? (en ? p.availabilityNoteEn : p.availabilityNote) : '';
     const facts = [[en ? 'Wood / material' : 'Holz / Material', p.material], [en ? 'Dimensions' : 'Maße', p.dimensionsReviewRequired ? (en ? 'See current offer' : 'Siehe aktuelles Angebot') : p.sizeLabel], [en ? 'Thickness' : 'Stärke', p.dimensionsReviewRequired ? '' : p.thicknessLabel]];
     const schema = {'@context':'https://schema.org', '@type':'Product', name:title, description, image:(p.gallery?.length ? p.gallery : [p.image]).map(image=>new URL(image,origin).href), sku:p.id, url:origin + url, brand:{'@type':'Brand',name:'Edle Hölzer'}};
     // No offer for archived/sold pieces, and no invented prices for variants.
@@ -73,7 +76,8 @@ ${available && !p.variants?.length ? '<p>' + esc(p.priceLabel) + '</p>' : ''}
 <dl class="productPreview__facts">${facts.filter(f => f[1]).map(f => '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(copy.text(f[1], en)) + '</dd></div>').join('')}</dl>
 ${variantText}
 <section class="productPreview__package"><h2>${en ? 'Included with your selection' : 'Das ist dabei'}</h2><ul>${view.packageItems(p,data.purchaseRules).map(item=>'<li>'+esc(en ? item.labelEn : item.label)+'</li>').join('')}</ul><p>${en ? 'Other products and decorative items shown in photos are not included.' : 'Weitere abgebildete Produkte und Dekoration sind nicht enthalten.'}</p></section>
-${available ? '<a class="btn btn--emphasis" href="' + esc(p.etsyListingUrl || p.etsyUrl) + '" target="_blank" rel="noopener">' + (en ? 'Configure and buy on Etsy' : 'Auf Etsy konfigurieren und kaufen') + '</a>' : '<a class="btn btn--emphasis" href="' + (en ? 'mailto:info@edlehoelzer.de?subject=Custom%20board%20inquiry' : '/schneidebrett-nach-mass/') + '">' + (en ? 'Request a similar piece' : 'Ähnliches Stück anfragen') + '</a>'}
+${inquiryNote ? '<p>' + esc(inquiryNote) + '</p>' : ''}
+${available ? '<a class="btn btn--emphasis" href="' + esc(p.etsyListingUrl || p.etsyUrl) + '" target="_blank" rel="noopener">' + (en ? 'Configure and buy on Etsy' : 'Auf Etsy konfigurieren und kaufen') + '</a>' : '<a class="btn btn--emphasis" href="' + esc(inquiryLink) + '">' + (en ? 'Request a similar piece' : 'Ähnliches Stück anfragen') + '</a>'}
 <details class="productPreview__detail"><summary>${en ? 'Material & craft' : 'Material & Handwerk'}</summary><p>${esc(description)}</p></details>
 ${previewListings.has(p.listingId) ? '<a href="/brettvorschau/?listing=' + encodeURIComponent(p.listingId) + '&amp;entry=product' + (en ? '&amp;lang=en' : '') + '">' + (en ? 'View on my worktop' : 'Auf meinem Tresen ansehen') + '</a>' : ''}
 ${view.legalNotice(en)}

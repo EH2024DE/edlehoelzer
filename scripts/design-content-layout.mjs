@@ -69,7 +69,7 @@ export function refineContentLayout(document,reference){
       const children=[...article.childNodes];
       for(let i=0;i<children.length;i++){
         const heading=children[i];if(heading.tagName!=='h2'||/Fragen|questions/i.test(walk(heading).map(n=>n.value||'').join('')))continue;
-        let end=i+1;while(end<children.length&&children[end].tagName!=='h2')end++;
+        let end=i+1;while(end<children.length&&!['h2','section'].includes(children[end].tagName))end++;
         const group=children.slice(i,end);
         if(group.some(n=>walk(n).some(x=>has(x,'faqList'))))continue;
         const details=parseFragment('<details class="editorialTopic"><summary></summary></details>').childNodes[0];

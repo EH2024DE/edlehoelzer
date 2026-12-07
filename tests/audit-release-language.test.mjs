@@ -7,6 +7,39 @@ import {root,walk,attr,text} from '../scripts/audit-design-system.mjs';
 import {renderReference} from '../scripts/build-design-reference.mjs';
 import {auditLanguageCoverage} from '../scripts/audit-language-coverage.mjs';
 const pages=JSON.parse(fs.readFileSync(path.join(root,'data/english-editorial-pages.json'),'utf8'));
+test('both Atelier pages teach ring orientation between the quality criteria and audience',()=>{
+  const cases=[
+    ['','drei-bretter','Für welche Küchen','/schneidebrett-made-in-germany/#fertigung','/schneidebrett-fachwerk-eiche/#erbstueck-process',/verkauften.*Anschauungsstück/],
+    ['/en','three-boards','Which kitchens','/en/cutting-boards-made-in-germany/','/en/erbstueck/#erbstueck-process',/sold beech board.*on display as an example/]
+  ];
+  for(const [prefix,id,audience,fabrication,story,sold] of cases){
+    const route=prefix+'/atelier/';
+    const doc=parse(renderReference({route,file:route.slice(1)+'index.html',template:'atelier'}).html);
+    const nodes=walk(doc);
+    const study=nodes.find(n=>attr(n,'aria-labelledby')===id);
+    assert.ok(study);
+    const siblings=study.parentNode.childNodes.filter(n=>n.tagName);
+    const index=siblings.indexOf(study);
+    assert.match(attr(siblings[index-1],'class'),/atelierProofBlock/);
+    assert.ok(text(siblings[index+1]).startsWith(audience));
+    const content=walk(study);
+    assert.equal(content.filter(n=>n.tagName==='h3').length,3);
+    assert.match(text(study),sold);
+    assert.match(text(study),prefix?/crest on crest.*still swell and shrink/:/Berg auf Berg.*quellen und schwinden weiterhin/);
+    assert.deepEqual(content.filter(n=>n.tagName==='a').map(n=>attr(n,'href')),[
+      '/assets/atelier-erbstueck-no004-frontal-1140.jpg',fabrication,prefix+'/produkte/buche-stirnholz-jahresring-struktur-1841836619/',
+      prefix+'/produkte/buche-stirnholzbrett-53x36/',story
+    ]);
+    const image=content.find(n=>n.tagName==='img');
+    assert.match(attr(image,'alt'),prefix?/^Schematic/:/^Schematischer/);
+    assert.ok(fs.existsSync(path.join(root,attr(image,'src'))));
+    const example=content.find(n=>attr(n,'src')==='/assets/atelier-erbstueck-no004-frontal-794.jpg');
+    assert.match(attr(example,'alt'),prefix?/Front-on view of Erbstück No. 004/:/Frontalansicht.*Erbstücks No. 004/);
+    assert.match(text(example.parentNode),prefix?/cannot be determined from the photo/:/lässt sich vom Foto allein nicht bestimmen/);
+    const [target,anchor]=story.split('#');
+    assert.ok(walk(parse(fs.readFileSync(path.join(root,target,'index.html'),'utf8'))).some(n=>attr(n,'id')===anchor));
+  }
+});
 test('the entire indexable German sitemap has English destinations except the two owner-approved exclusions',()=>{
   const report=auditLanguageCoverage();
   assert.deepEqual(report.issues,[]);
@@ -48,6 +81,24 @@ test('custom board projects share the German gallery assets and page sequence',(
   for(const cls of ['summaryHero','customProjects','customBudget'])assert.ok(en.some(n=>(attr(n,'class')||'').split(' ').includes(cls)));
   assert.ok(en.some(n=>n.tagName==='a'&&/etsy\.com.*4484195050/.test(attr(n,'href')||'')));
   assert.match(text(en.find(n=>n.tagName==='main')),/contact you personally/);
+});
+test('made-to-measure pages explain grain selection and link to the matching Atelier examples',()=>{
+  const cases=[
+    ['/schneidebrett-nach-mass/','mass-holzbild','/atelier/#drei-bretter','/schneidebrett-fachwerk-eiche/#erbstueck-process'],
+    ['/en/custom-cutting-board/','custom-grain','/en/atelier/#three-boards','/en/erbstueck/#erbstueck-process']
+  ];
+  for(const [route,id,atelier,story] of cases){
+    const doc=parse(renderReference({route,file:route.slice(1)+'index.html',template:'custom'}).html);
+    const study=walk(doc).find(n=>attr(n,'aria-labelledby')===id);
+    assert.ok(study);
+    for(let node=study.parentNode;node;node=node.parentNode)assert.notEqual(node.tagName,'details');
+    assert.match(text(study),route.startsWith('/en/')?/opposite directions.*crest against trough/:/gegensinnige Ausrichtung.*Berg auf Tal/);
+    assert.ok(walk(study).some(n=>attr(n,'href')===atelier));
+    assert.ok(walk(study).some(n=>attr(n,'src')==='/assets/atelier-log-cross-section.svg'));
+    assert.ok(walk(study).some(n=>attr(n,'src')==='/assets/atelier-erbstueck-no004-frontal-794.jpg'));
+    assert.ok(walk(study).some(n=>attr(n,'href')==='/assets/atelier-erbstueck-no004-frontal-1140.jpg'));
+    assert.ok(walk(study).some(n=>attr(n,'href')===story));
+  }
 });
 test('service density changes disclose secondary explanations but never budget fields or the price section',()=>{
   for(const [route,file] of [['/schneidebretter-aus-holz-gastronomie/','schneidebretter-aus-holz-gastronomie/index.html'],['/handgefertigte-holzprodukte-fuer-unternehmen/','handgefertigte-holzprodukte-fuer-unternehmen/index.html'],['/en/corporate-gifts/','en/corporate-gifts/index.html']]){
