@@ -132,11 +132,16 @@ test('financial calculations and delivery rules stay unchanged during option UI 
     }else assert.equal(product.stock,snapshot.quantities[product.listingId]);
     product.stock=original.stock;delete product.inventoryCheckedAt;
   }
-  for(const id of ['1841836619','1886613306','4417621529','4380304814','1850610674','1774262638','4380062082']){
+  for(const id of ['1841836619','1886613306','4417621529','4380304814','1850610674','1774262638','4380062082','4297451235']){
     assert.equal(snapshot.quantities[id],0);
     const product=catalogAfter.products.find(p=>p.listingId===id),original=catalogBefore.products.find(p=>p.listingId===id);
-    if(id==='4380062082')assert.equal(product.featured,false);
-    for(const key of ['active','stock','featured','availabilityStatus','directListingUrlVerified','visibility','inspirationOnly','soldReason','replacementStrategy','requestUrl']){
+    if(['4380062082','4297451235'].includes(id))assert.equal(product.featured,false);
+    if(id==='4297451235'){
+      assert.equal(product.availabilityStatus,'sold');
+      assert.equal(product.visibility,'archive');
+      assert.equal(product.active,false);
+    }
+    for(const key of ['active','stock','featured','availabilityStatus','directListingUrlVerified','visibility','inspirationOnly','soldReason','replacementStrategy','requestUrl','requestUrlEn','availabilityNote','availabilityNoteEn']){
       if(key in original)product[key]=original[key];else delete product[key];
     }
   }

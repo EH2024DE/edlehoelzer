@@ -51,6 +51,17 @@ test('the sold walnut and oak boards remain selectable in the actual catalogue p
       assert.equal(schema.offers, undefined);
     }
   }
+  const archived = products.find(p => p.listingId === '4297451235');
+  assert.equal(isGridProduct(archived), false);
+  for (const [prefix, label, request] of [
+    ['', 'Aktuell ausverkauft', '/schneidebrett-nach-mass/#anfrage'],
+    ['/en', 'Currently sold out', '/en/custom-cutting-board/#enquiry']
+  ]) {
+    const html = fs.readFileSync(path.join(root, prefix + archived.productPath, 'index.html'), 'utf8');
+    assert.ok(html.includes(label));
+    assert.ok(html.includes('href="' + request + '"'));
+    assert.doesNotMatch(html, /"offers":|etsy\.com\/listing\/4297451235/);
+  }
 });
 
 test('only the two owner-confirmed small-board variants are available at 59.99 EUR', () => {

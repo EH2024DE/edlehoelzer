@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-07",
   "source": "Etsy Live-Abgleich 2026-09-07",
   "sourceNote": "Produktdaten wurden gegen den aktuellen Etsy-Shop abgeglichen. Aktive Listing-Titel und Verfügbarkeit werden zentral synchronisiert; bewusst als verkauft markierte Einzelstücke bleiben archiviert.",
   "purchaseRules": {
@@ -4093,7 +4093,7 @@
       "segment": "Stirnholz",
       "priceLabel": "ab 179,99 EUR",
       "priceOrder": 179.99,
-      "stock": 2,
+      "stock": 0,
       "shortDescription": "Stirnholz, Eiche, Buche, Esche, 42,7 x 36,4 x 4,6 cm, 4,9 kg.",
       "longDescription": "Du suchst ein massives Stirnholz-Schneidebrett, das nicht nur robust ist, sondern auch natürliche Schönheit und Handwerkskunst in deine Küche bringt? Dieses handgefertigte Brett aus Eiche, Esche und Buche vereint die besten Eigenschaften dreier edler Hölzer in perfekter Harmonie. Mit seiner praktischen Saftrille und dem stabilen Stand auf Gummifüßen ist es.",
       "badges": [
@@ -4117,9 +4117,9 @@
         "https://i.etsystatic.com/54205761/r/il/60a5f1/6822048526/il_fullxfull.6822048526_fquq.jpg"
       ],
       "etsyUrl": "https://www.etsy.com/listing/4297451235/cutting-board-made-of-oak-ash-beech",
-      "directListingUrlVerified": true,
-      "featured": true,
-      "active": true,
+      "directListingUrlVerified": false,
+      "featured": false,
+      "active": false,
       "needsReview": false,
       "dataVerified": true,
       "imageVerified": true,
@@ -4157,7 +4157,15 @@
       ],
       "displayName": "Stirnholzbrett aus Eiche, Esche & Buche",
       "deliveryDays": "2–3 Werktage",
-      "availabilityStatus": "available",
+      "availabilityStatus": "sold",
+      "visibility": "archive",
+      "inspirationOnly": true,
+      "soldReason": "Etsy listing confirmed sold_out on 2026-12-07",
+      "replacementStrategy": "request_similar",
+      "requestUrl": "/schneidebrett-nach-mass/#anfrage",
+      "requestUrlEn": "/en/custom-cutting-board/#enquiry",
+      "availabilityNote": "Du möchtest ein ähnliches Brett? Frag individuell an. Wir besprechen mit dir, was sich mit dem vorhandenen Holz umsetzen lässt.",
+      "availabilityNoteEn": "Would you like a similar board? Send us an individual enquiry and we’ll discuss what we can make with the timber we have.",
       "videos": [
         {
           "src": "/assets/product-videos/eiche-buche-esche.mp4",
@@ -4179,7 +4187,7 @@
           "labelEn": "Care cloth"
         }
       ],
-      "inventoryCheckedAt": "2026-11-25T14:23:55.110Z"
+      "inventoryCheckedAt": "2026-12-07T09:53:47.642Z"
     },
     {
       "id": "etsy-live-20260619-schneidebrett-buche-massiv-griffmulden",

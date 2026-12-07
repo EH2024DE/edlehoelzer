@@ -35,7 +35,8 @@ test('native POST contract, validation, schema and status markers remain present
   assert.equal((html.match(/<h1>/g)||[]).length,1);
   const schemas=[...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1]));
   assert.deepEqual(schemas.map(s=>s['@type']),['BreadcrumbList','Product']);
-  assert.equal(schemas[1].offers.price,'284.99');assert.ok(!schemas[1].offers.url.includes('utm_'));
+  assert.equal(schemas[1].offers,undefined);
+  assert.match(html,/Erbstück No\. 004 ist aktuell nicht verfügbar/);
   assert.ok((html.match(/STATUS-No004/g)||[]).length>=7);
   assert.ok(!html.includes('lebensmittelecht'));assert.ok(!html.includes('Ahornstreifen'));
   const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);
