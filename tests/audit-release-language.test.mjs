@@ -27,15 +27,15 @@ test('both Atelier pages teach ring orientation between the quality criteria and
     assert.match(text(study),sold);
     assert.match(text(study),prefix?/crest on crest.*still swell and shrink/:/Berg auf Berg.*quellen und schwinden weiterhin/);
     assert.deepEqual(content.filter(n=>n.tagName==='a').map(n=>attr(n,'href')),[
-      '/assets/atelier-fachwerkeiche-jahresringe-1140.jpg',fabrication,prefix+'/produkte/buche-stirnholz-jahresring-struktur-1841836619/',
+      '/assets/atelier-stockbuche-draufsicht-1140.jpg',fabrication,prefix+'/produkte/buche-stirnholz-jahresring-struktur-1841836619/',
       prefix+'/produkte/buche-stirnholzbrett-53x36/',story
     ]);
     const image=content.find(n=>n.tagName==='img');
     assert.match(attr(image,'alt'),prefix?/^Schematic/:/^Schematischer/);
     assert.ok(fs.existsSync(path.join(root,attr(image,'src'))));
-    const example=content.find(n=>attr(n,'src')==='/assets/atelier-fachwerkeiche-jahresringe-794.jpg');
-    assert.match(attr(example,'alt'),prefix?/growth rings/:/Jahresringen/);
-    assert.match(text(example.parentNode),prefix?/do not tell us the age.*cracks and grain direction/:/Alter des Holzes.*Risse und Faserverlauf/);
+    const example=content.find(n=>attr(n,'src')==='/assets/atelier-stockbuche-draufsicht-794.jpg');
+    assert.match(attr(example,'alt'),prefix?/Overhead view.*growth-ring arcs/:/Draufsicht.*Jahresringbögen/);
+    assert.match(text(example.parentNode),prefix?/colour alone does not tell us/:/Aus dem Farbton allein/);
     const [target,anchor]=story.split('#');
     assert.ok(walk(parse(fs.readFileSync(path.join(root,target,'index.html'),'utf8'))).some(n=>attr(n,'id')===anchor));
   }
@@ -95,8 +95,8 @@ test('made-to-measure pages explain grain selection and link to the matching Ate
     assert.match(text(study),route.startsWith('/en/')?/opposite directions.*crest against trough/:/gegensinnige Ausrichtung.*Berg auf Tal/);
     assert.ok(walk(study).some(n=>attr(n,'href')===atelier));
     assert.ok(walk(study).some(n=>attr(n,'src')==='/assets/atelier-log-cross-section.svg'));
-    assert.ok(walk(study).some(n=>attr(n,'src')==='/assets/atelier-fachwerkeiche-jahresringe-794.jpg'));
-    assert.ok(walk(study).some(n=>attr(n,'href')==='/assets/atelier-fachwerkeiche-jahresringe-1140.jpg'));
+    assert.ok(walk(study).some(n=>attr(n,'src')==='/assets/atelier-stockbuche-draufsicht-794.jpg'));
+    assert.ok(walk(study).some(n=>attr(n,'href')==='/assets/atelier-stockbuche-draufsicht-1140.jpg'));
     assert.ok(walk(study).some(n=>attr(n,'href')===story));
   }
 });
