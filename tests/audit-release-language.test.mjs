@@ -25,6 +25,7 @@ test('both Atelier pages teach ring orientation between the quality criteria and
     const content=walk(study);
     assert.equal(content.filter(n=>n.tagName==='h3').length,3);
     assert.match(text(study),sold);
+    assert.match(text(study),prefix?/crest on crest.*still swell and shrink/:/Berg auf Berg.*quellen und schwinden weiterhin/);
     assert.deepEqual(content.filter(n=>n.tagName==='a').map(n=>attr(n,'href')),[
       '/assets/atelier-fachwerkeiche-jahresringe-1140.jpg',fabrication,prefix+'/produkte/buche-stirnholz-jahresring-struktur-1841836619/',
       prefix+'/produkte/buche-stirnholzbrett-53x36/',story
@@ -91,6 +92,7 @@ test('made-to-measure pages explain grain selection and link to the matching Ate
     const study=walk(doc).find(n=>attr(n,'aria-labelledby')===id);
     assert.ok(study);
     for(let node=study.parentNode;node;node=node.parentNode)assert.notEqual(node.tagName,'details');
+    assert.match(text(study),route.startsWith('/en/')?/opposite directions.*crest against trough/:/gegensinnige Ausrichtung.*Berg auf Tal/);
     assert.ok(walk(study).some(n=>attr(n,'href')===atelier));
     assert.ok(walk(study).some(n=>attr(n,'src')==='/assets/atelier-log-cross-section.svg'));
     assert.ok(walk(study).some(n=>attr(n,'src')==='/assets/atelier-fachwerkeiche-jahresringe-794.jpg'));
