@@ -4907,12 +4907,27 @@ function initProductsPage() {
     return category !== 'board' || !woodCut || woodCut === 'all' || product.woodCut === woodCut;
   }
 
+  function isChristmasStockBoard(product) {
+    // Etsy verification on 2026-12-07: active listings, positive stock, no Etsy variations.
+    return ['1827805914', '1848021568', '4398179153', '4381023266'].includes(String(product.listingId)) &&
+      product.category === 'board' && product.active === true && product.availabilityStatus === 'available' &&
+      product.stock > 0 && product.directListingUrlVerified === true &&
+      !product.inspirationOnly && !(product.variants && product.variants.length);
+  }
+
   function renderGrid() {
     if (!gridRoot) {
       return;
     }
 
+    var christmasIntro = document.querySelector("[data-christmas-stock-intro]");
+    var christmasStock = !!christmasIntro && new URLSearchParams(window.location.search).get("stock") === "christmas" &&
+      Date.now() < Date.parse("2026-12-19T00:00:00+01:00");
     var filterForm = document.querySelector("[data-product-filters]");
+    if (christmasIntro) {
+      christmasIntro.hidden = !christmasStock;
+      document.querySelector("[data-catalog-intro]").hidden = christmasStock;
+    }
     syncWoodCutFilter(filterForm);
     var filters = filterForm ? new FormData(filterForm) : null;
     var category = filters ? filters.get("category") : "all";
@@ -4922,6 +4937,9 @@ function initProductsPage() {
     var woodCut = filters ? filters.get("woodCut") : "all";
 
     var products = state.activeProducts
+      .filter(function (product) {
+        return !christmasStock || isChristmasStockBoard(product);
+      })
       .filter(function (product) {
         return category === "all" || product.category === category;
       })
@@ -4974,7 +4992,9 @@ function initProductsPage() {
     if (count) count.textContent = products.length + (isEnglish ? (products.length === 1 ? ' product' : ' products') : (products.length === 1 ? ' Produkt' : ' Produkte'));
 
     if (!products.length) {
-      gridRoot.innerHTML = '<p class="productEmpty">' + (isEnglish ? "There are currently no matching products for this filter combination." : "Für diese Filterkombination gibt es aktuell keine passenden Produkte.") + '</p>';
+      gridRoot.innerHTML = '<p class="productEmpty">' + (christmasStock && !state.activeProducts.some(isChristmasStockBoard)
+        ? (isEnglish ? "No boards are currently confirmed in stock for the Christmas dispatch offer." : "Für den Weihnachtsversand ist aktuell kein Brett als Lagerware bestätigt.")
+        : (isEnglish ? "There are currently no matching products for this filter combination." : "Für diese Filterkombination gibt es aktuell keine passenden Produkte.")) + '</p>';
       return;
     }
 
