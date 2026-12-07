@@ -78,6 +78,19 @@ test('custom board projects share the German gallery assets and page sequence',(
   assert.ok(en.some(n=>n.tagName==='a'&&/etsy\.com.*4484195050/.test(attr(n,'href')||'')));
   assert.match(text(en.find(n=>n.tagName==='main')),/contact you personally/);
 });
+test('made-to-measure pages explain grain selection and link to the matching Atelier examples',()=>{
+  const cases=[
+    ['/schneidebrett-nach-mass/','mass-holzbild','/atelier/#drei-bretter'],
+    ['/en/custom-cutting-board/','custom-grain','/en/atelier/#three-boards']
+  ];
+  for(const [route,id,atelier] of cases){
+    const doc=parse(renderReference({route,file:route.slice(1)+'index.html',template:'custom'}).html);
+    const study=walk(doc).find(n=>attr(n,'aria-labelledby')===id);
+    assert.ok(study);
+    assert.ok(walk(study).some(n=>attr(n,'href')===atelier));
+    assert.ok(walk(study).some(n=>attr(n,'src')==='/assets/atelier-log-cross-section.svg'));
+  }
+});
 test('service density changes disclose secondary explanations but never budget fields or the price section',()=>{
   for(const [route,file] of [['/schneidebretter-aus-holz-gastronomie/','schneidebretter-aus-holz-gastronomie/index.html'],['/handgefertigte-holzprodukte-fuer-unternehmen/','handgefertigte-holzprodukte-fuer-unternehmen/index.html'],['/en/corporate-gifts/','en/corporate-gifts/index.html']]){
     const nodes=walk(parse(renderReference({route,file,template:'b2b'}).html));
