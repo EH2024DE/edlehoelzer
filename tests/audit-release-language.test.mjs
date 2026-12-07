@@ -90,6 +90,7 @@ test('made-to-measure pages explain grain selection and link to the matching Ate
     const doc=parse(renderReference({route,file:route.slice(1)+'index.html',template:'custom'}).html);
     const study=walk(doc).find(n=>attr(n,'aria-labelledby')===id);
     assert.ok(study);
+    for(let node=study.parentNode;node;node=node.parentNode)assert.notEqual(node.tagName,'details');
     assert.ok(walk(study).some(n=>attr(n,'href')===atelier));
     assert.ok(walk(study).some(n=>attr(n,'src')==='/assets/atelier-log-cross-section.svg'));
     assert.ok(walk(study).some(n=>attr(n,'src')==='/assets/atelier-fachwerkeiche-jahresringe-794.jpg'));
