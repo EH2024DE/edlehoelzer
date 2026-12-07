@@ -32,6 +32,9 @@ test('both Atelier pages teach ring orientation between the quality criteria and
     const image=content.find(n=>n.tagName==='img');
     assert.match(attr(image,'alt'),prefix?/^Schematic/:/^Schematischer/);
     assert.ok(fs.existsSync(path.join(root,attr(image,'src'))));
+    const example=content.find(n=>attr(n,'src')==='/assets/Erbstueck2.webp');
+    assert.match(attr(example,'alt'),prefix?/growth rings/:/Jahresringen/);
+    assert.match(text(example.parentNode),prefix?/already spoken for.*cracks and grain direction/:/bereits vergeben.*Risse und Faserverlauf/);
     const [target,anchor]=story.split('#');
     assert.ok(walk(parse(fs.readFileSync(path.join(root,target,'index.html'),'utf8'))).some(n=>attr(n,'id')===anchor));
   }
@@ -80,15 +83,17 @@ test('custom board projects share the German gallery assets and page sequence',(
 });
 test('made-to-measure pages explain grain selection and link to the matching Atelier examples',()=>{
   const cases=[
-    ['/schneidebrett-nach-mass/','mass-holzbild','/atelier/#drei-bretter'],
-    ['/en/custom-cutting-board/','custom-grain','/en/atelier/#three-boards']
+    ['/schneidebrett-nach-mass/','mass-holzbild','/atelier/#drei-bretter','/schneidebrett-fachwerk-eiche/#erbstueck-process'],
+    ['/en/custom-cutting-board/','custom-grain','/en/atelier/#three-boards','/en/erbstueck/#erbstueck-process']
   ];
-  for(const [route,id,atelier] of cases){
+  for(const [route,id,atelier,story] of cases){
     const doc=parse(renderReference({route,file:route.slice(1)+'index.html',template:'custom'}).html);
     const study=walk(doc).find(n=>attr(n,'aria-labelledby')===id);
     assert.ok(study);
     assert.ok(walk(study).some(n=>attr(n,'href')===atelier));
     assert.ok(walk(study).some(n=>attr(n,'src')==='/assets/atelier-log-cross-section.svg'));
+    assert.ok(walk(study).some(n=>attr(n,'src')==='/assets/Erbstueck2.webp'));
+    assert.ok(walk(study).some(n=>attr(n,'href')===story));
   }
 });
 test('service density changes disclose secondary explanations but never budget fields or the price section',()=>{

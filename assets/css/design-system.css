@@ -401,11 +401,14 @@
   .ds-site :is(.ownershipMoment,.materialProofGrid,.premiumCardGrid){margin-block:var(--space-6)}
   .ds-site .atelierLogStudy{gap:var(--space-4)}
   .ds-site .atelierLogStudy>:is(h2,p,.materialProofGrid){margin:0}
-  .ds-site .atelierLogStudy p>a{text-decoration:underline;text-underline-offset:.2em}
+  .ds-site .atelierLogStudy :is(p,figcaption)>a{text-decoration:underline;text-underline-offset:.2em}
+  .ds-site .atelierLogStudy__comparison{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);align-items:start;gap:var(--space-5)}
   .ds-site .atelierLogStudy__figure{width:100%;max-width:24rem;margin:0 auto}
+  .ds-site .atelierLogStudy__example{max-width:none}
   .ds-site .atelierLogStudy__figure img{display:block;aspect-ratio:auto;object-fit:contain}
-  .ds-site .atelierLogStudy__figure figcaption{font-size:var(--text-meta);line-height:1.55}
+  .ds-site .atelierLogStudy__figure figcaption{margin-top:var(--space-3);font-size:var(--text-meta);line-height:1.55}
   .ds-site .atelierLogStudy .proofCard h3{margin:0 0 var(--space-2);font-size:var(--text-body);line-height:1.4}
+  @media(max-width:700px){.ds-site .atelierLogStudy__comparison{grid-template-columns:1fr}}
   .ds-site .walnutComparisonMedia img{object-fit:contain;background:var(--color-bg-soft)}
   .ds-site .referenceProducts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4);margin-block:var(--space-5)}
   .ds-site .referenceProducts a{display:grid;gap:var(--space-2);align-content:start;font-size:var(--text-meta);text-decoration:none;min-width:0}
