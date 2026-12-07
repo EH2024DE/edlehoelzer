@@ -7,6 +7,35 @@ import {root,walk,attr,text} from '../scripts/audit-design-system.mjs';
 import {renderReference} from '../scripts/build-design-reference.mjs';
 import {auditLanguageCoverage} from '../scripts/audit-language-coverage.mjs';
 const pages=JSON.parse(fs.readFileSync(path.join(root,'data/english-editorial-pages.json'),'utf8'));
+test('both Atelier pages teach ring orientation between the quality criteria and audience',()=>{
+  const cases=[
+    ['','drei-bretter','Für welche Küchen','/schneidebrett-made-in-germany/#fertigung','/schneidebrett-fachwerk-eiche/#erbstueck-process',/verkauften.*Anschauungsstück/],
+    ['/en','three-boards','Which kitchens','/en/cutting-boards-made-in-germany/','/en/erbstueck/#erbstueck-process',/sold beech board.*on display as an example/]
+  ];
+  for(const [prefix,id,audience,fabrication,story,sold] of cases){
+    const route=prefix+'/atelier/';
+    const doc=parse(renderReference({route,file:route.slice(1)+'index.html',template:'atelier'}).html);
+    const nodes=walk(doc);
+    const study=nodes.find(n=>attr(n,'aria-labelledby')===id);
+    assert.ok(study);
+    const siblings=study.parentNode.childNodes.filter(n=>n.tagName);
+    const index=siblings.indexOf(study);
+    assert.match(attr(siblings[index-1],'class'),/atelierProofBlock/);
+    assert.ok(text(siblings[index+1]).startsWith(audience));
+    const content=walk(study);
+    assert.equal(content.filter(n=>n.tagName==='h3').length,3);
+    assert.match(text(study),sold);
+    assert.deepEqual(content.filter(n=>n.tagName==='a').map(n=>attr(n,'href')),[
+      fabrication,prefix+'/produkte/buche-stirnholz-jahresring-struktur-1841836619/',
+      prefix+'/produkte/buche-stirnholzbrett-53x36/',story
+    ]);
+    const image=content.find(n=>n.tagName==='img');
+    assert.match(attr(image,'alt'),prefix?/^Schematic/:/^Schematischer/);
+    assert.ok(fs.existsSync(path.join(root,attr(image,'src'))));
+    const [target,anchor]=story.split('#');
+    assert.ok(walk(parse(fs.readFileSync(path.join(root,target,'index.html'),'utf8'))).some(n=>attr(n,'id')===anchor));
+  }
+});
 test('the entire indexable German sitemap has English destinations except the two owner-approved exclusions',()=>{
   const report=auditLanguageCoverage();
   assert.deepEqual(report.issues,[]);
