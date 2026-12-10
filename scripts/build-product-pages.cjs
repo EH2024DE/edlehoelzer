@@ -30,7 +30,14 @@ for (const en of [false, true]) {
     const available = p.active === true && ['available', 'made_to_order'].includes(p.availabilityStatus) && (p.availabilityStatus === 'made_to_order' || !(Number.isFinite(p.stock) && p.stock <= 0));
     const archivedBoard = sold && p.visibility === 'archive' && p.category === 'board';
     const status = sold ? (archivedBoard ? (en ? 'Currently sold out' : 'Aktuell ausverkauft') : (en ? 'Sold · One-of-a-kind inspiration' : 'Verkauft · Ein Unikat als Inspiration')) : available ? (p.availabilityStatus === 'made_to_order' ? (en ? 'Made to order' : 'Auf Bestellung') : (en ? 'Available' : 'Verfügbar')) : (en ? 'Currently unavailable' : 'Aktuell nicht verfügbar');
-    const inquiryLink = en ? (p.requestUrlEn || 'mailto:info@edlehoelzer.de?subject=Custom%20board%20inquiry') : (p.requestUrl || '/schneidebrett-nach-mass/');
+    const canRequestRecreation = p.category === 'board' && ['sold','unavailable'].includes(p.availabilityStatus);
+    const recreationUrl = variantId => (en ? '/en/custom-cutting-board/' : '/schneidebrett-nach-mass/') +
+      '?nachfertigung=' + encodeURIComponent(p.id) + (variantId ? '&variante=' + encodeURIComponent(variantId) : '') +
+      (en ? '#enquiry' : '#anfrage');
+    const inquiryLink = canRequestRecreation ? recreationUrl() :
+      (en ? (p.requestUrlEn || 'mailto:info@edlehoelzer.de?subject=Custom%20board%20inquiry') : (p.requestUrl || '/schneidebrett-nach-mass/'));
+    const inquiryLabel = canRequestRecreation ? (en ? 'Request a new build' : 'Nachfertigung anfragen') :
+      (en ? 'Request a similar piece' : 'Ähnliches Stück anfragen');
     const inquiryNote = archivedBoard ? (en ? p.availabilityNoteEn : p.availabilityNote) : '';
     const facts = [[en ? 'Wood / material' : 'Holz / Material', p.material], [en ? 'Dimensions' : 'Maße', p.dimensionsReviewRequired ? (en ? 'See current offer' : 'Siehe aktuelles Angebot') : p.sizeLabel], [en ? 'Thickness' : 'Stärke', p.dimensionsReviewRequired ? '' : p.thicknessLabel]];
     const schema = {'@context':'https://schema.org', '@type':'Product', name:title, description, image:(p.gallery?.length ? p.gallery : [p.image]).map(image=>new URL(image,origin).href), sku:p.id, url:origin + url, brand:{'@type':'Brand',name:'Edle Hölzer'}};
@@ -48,7 +55,7 @@ for (const en of [false, true]) {
         ...(available && ['available','made_to_order'].includes(v.availabilityStatus) ? {offers:{'@type':'Offer', url:origin + url + '?variante=' + encodeURIComponent(v.id), price:v.priceOrder, priceCurrency:'EUR', availability:'https://schema.org/' + (v.availabilityStatus === 'made_to_order' ? 'PreOrder' : 'InStock')}} : {})
       }));
     }
-    const variantText = p.variants?.length ? '<h2>' + (en ? 'Versions' : 'Ausführungen') + '</h2><ul>' + p.variants.map(v => '<li>' + esc(en ? v.nameEn : v.name) + ' · ' + esc(v.dimensions) + ' · ' + Number(v.priceOrder).toLocaleString(en ? 'en-IE' : 'de-DE', {style:'currency',currency:'EUR'}) + (v.availabilityStatus === 'sold' ? (en ? ' · Sold' : ' · Verkauft') : v.availabilityStatus === 'made_to_order' ? (en ? ' · Made to order' : ' · Auf Bestellung') : '') + '</li>').join('') + '</ul>' : '';
+    const variantText = p.variants?.length ? '<h2>' + (en ? 'Versions' : 'Ausführungen') + '</h2><ul>' + p.variants.map(v => '<li>' + esc(en ? v.nameEn : v.name) + ' · ' + esc(v.dimensions) + ' · ' + Number(v.priceOrder).toLocaleString(en ? 'en-IE' : 'de-DE', {style:'currency',currency:'EUR'}) + (v.availabilityStatus === 'sold' ? (en ? ' · Sold' : ' · Verkauft') : v.availabilityStatus === 'made_to_order' ? (en ? ' · Made to order' : ' · Auf Bestellung') : '') + (canRequestRecreation ? ' · <a href="' + esc(recreationUrl(v.id)) + '">' + (en ? 'Enquire about this version' : 'Diese Ausführung anfragen') + '</a>' : '') + '</li>').join('') + '</ul>' : '';
     const pageHeader = header.replace(/href="\/produkte.html"/g, 'href="' + p.productPath + '"').replace(/href="\/en\/products.html"/g, 'href="/en' + p.productPath + '"');
     const html = `<!doctype html>
 <html lang="${en ? 'en' : 'de'}"><head>
@@ -77,7 +84,8 @@ ${available && !p.variants?.length ? '<p>' + esc(p.priceLabel) + '</p>' : ''}
 ${variantText}
 <section class="productPreview__package"><h2>${en ? 'Included with your selection' : 'Das ist dabei'}</h2><ul>${view.packageItems(p,data.purchaseRules).map(item=>'<li>'+esc(en ? item.labelEn : item.label)+'</li>').join('')}</ul><p>${en ? 'Other products and decorative items shown in photos are not included.' : 'Weitere abgebildete Produkte und Dekoration sind nicht enthalten.'}</p></section>
 ${inquiryNote ? '<p>' + esc(inquiryNote) + '</p>' : ''}
-${available ? '<a class="btn btn--emphasis" href="' + esc(p.etsyListingUrl || p.etsyUrl) + '" target="_blank" rel="noopener">' + (en ? 'Configure and buy on Etsy' : 'Auf Etsy konfigurieren und kaufen') + '</a>' : '<a class="btn btn--emphasis" href="' + esc(inquiryLink) + '">' + (en ? 'Request a similar piece' : 'Ähnliches Stück anfragen') + '</a>'}
+${canRequestRecreation ? '<p>' + (en ? 'This board is not in stock. Ask us about making a new one, with your choice of details. No order is placed.' : 'Dieses Brett ist nicht auf Lager. Frag uns unverbindlich an, wenn wir ein ähnliches Brett nach deinen Wünschen fertigen sollen.') + '</p>' : ''}
+${available ? '<a class="btn btn--emphasis" href="' + esc(p.etsyListingUrl || p.etsyUrl) + '" target="_blank" rel="noopener">' + (en ? 'Configure and buy on Etsy' : 'Auf Etsy konfigurieren und kaufen') + '</a>' : '<a class="btn btn--emphasis" href="' + esc(inquiryLink) + '">' + inquiryLabel + '</a>'}
 <details class="productPreview__detail"><summary>${en ? 'Material & craft' : 'Material & Handwerk'}</summary><p>${esc(description)}</p></details>
 ${previewListings.has(p.listingId) ? '<a href="/brettvorschau/?listing=' + encodeURIComponent(p.listingId) + '&amp;entry=product' + (en ? '&amp;lang=en' : '') + '">' + (en ? 'View on my worktop' : 'Auf meinem Tresen ansehen') + '</a>' : ''}
 ${view.legalNotice(en)}
