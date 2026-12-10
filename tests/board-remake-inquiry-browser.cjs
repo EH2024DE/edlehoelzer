@@ -48,9 +48,21 @@ const product = {
       assert.equal(await input('remake_quantity').evaluate(el => el.checkValidity()), false);
       await input('remake_quantity').fill('2');
       await input('remake_shipping_area').fill('Germany, 35460');
-      await input('remake_deadline').fill('2026-12-30');
-      await input('remake_lead_time').selectOption('2-3-weeks');
+      assert.equal(await input('remake_rush').evaluate(el => el.required), false);
+      await input('remake_lead_time').selectOption('under-3-weeks');
+      assert.equal(await input('remake_rush').evaluate(el => el.checkValidity()), false);
+      assert.ok(await page.locator('[data-remake-priority-note]').isVisible());
+      await input('remake_lead_time').selectOption('3-4-weeks');
+      assert.equal(await input('remake_rush').evaluate(el => el.checkValidity()), true);
+      const early = await page.evaluate(() => {
+        const d = new Date(); d.setDate(d.getDate() + 10);
+        return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+      });
+      await input('remake_deadline').fill(early);
+      assert.equal(await input('remake_rush').evaluate(el => el.checkValidity()), false);
+      await input('remake_lead_time').selectOption('under-3-weeks');
       await input('remake_rush').check();
+      assert.equal(await input('remake_rush').evaluate(el => el.checkValidity()), true);
       await input('remake_notes').fill('Test notes');
       await input('email').fill('fixture@example.test');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
@@ -58,7 +70,7 @@ const product = {
       await page.waitForFunction(() => /Danke|Thank you/.test(document.querySelector('[data-board-inquiry] [role=status]').textContent));
       for (const [key, value] of Object.entries({ reference: '4598989614', remake_match: 'same',
         remake_groove: 'yes', remake_reservoir:'front-left', remake_engraving_text:'Test',
-        remake_feet:'yes', remake_quantity:'2', remake_shipping_area:'Germany, 35460', remake_deadline:'2026-12-30', remake_lead_time:'2-3-weeks',
+        remake_feet:'yes', remake_quantity:'2', remake_shipping_area:'Germany, 35460', remake_deadline:early, remake_lead_time:'under-3-weeks',
         remake_rush:'check-priority', remake_notes:'Test notes' })) {
         const field = payload.match(new RegExp('name="' + key + '"[\\r\\n]+([^\\r\\n]*)'))?.[1];
         assert.ok(field?.includes(value), key + ': ' + field);

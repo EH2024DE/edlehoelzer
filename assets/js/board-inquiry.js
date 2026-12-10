@@ -22,8 +22,8 @@
         <legend>${choose('Wünsche für die Nachfertigung', 'Preferences for your remake')}</legend>
         <p data-remake-reference></p>
         <p>${choose(
-          'Anfrage statt Bestellung: Wenn dieselbe Ausführung mit passendem Holz erneut machbar ist, können wir sie zum bisherigen Preis anbieten. Maserung und Farbe fallen bei jedem Stück etwas anders aus. Änderungen und eine mögliche Priorisierungspauschale nennen wir separat im Angebot. Ein Wunschtermin ist keine Zusage.',
-          'This enquiry does not place an order. If we can make the same design again with suitable timber, we can offer it at the previous price. Grain and colour will vary between pieces. We quote any changes and possible priority fee separately. A preferred date is not a guarantee.'
+          'Anfrage statt Bestellung: Wenn dieselbe Ausführung mit passendem Holz erneut machbar ist, können wir sie zum bisherigen Preis anbieten. Maserung und Farbe fallen bei jedem Stück etwas anders aus. Ohne Priorisierung rechnen wir mit 3–4 Wochen Fertigungszeit. Einen früheren Termin prüfen wir nur mit deiner Zustimmung zu einem möglichen Aufpreis. Änderungen und einen eventuellen Aufpreis nennen wir separat im Angebot. Ein Wunschtermin ist keine Zusage.',
+          'This enquiry does not place an order. If we can make the same design again with suitable timber, we can offer it at the previous price. Grain and colour will vary between pieces. Allow 3–4 weeks for standard production. We only check an earlier date if you agree to a possible surcharge. We quote changes and any surcharge separately. A preferred date is not a guarantee.'
         )}</p>
         <div class="boardInquiry__fields">
           <label>${choose('Ausführung', 'Design')}<select name="remake_match">
@@ -53,11 +53,12 @@
           <label>${choose('Benötigt bis (optional)', 'Needed by (optional)')}<input name="remake_deadline" type="date"></label>
           <label>${choose('Wunschzeitraum', 'Preferred lead time')}<select name="remake_lead_time">
             <option value="">${choose('Flexibel / kein fester Termin', 'Flexible / no firm deadline')}</option>
-            <option value="2-3-weeks">${choose('In zwei bis drei Wochen', 'In two to three weeks')}</option>
-            <option value="under-2-weeks">${choose('In weniger als zwei Wochen', 'In less than two weeks')}</option>
+            <option value="3-4-weeks">${choose('In drei bis vier Wochen (regulär)', 'In three to four weeks (standard)')}</option>
+            <option value="under-3-weeks">${choose('In weniger als drei Wochen (mit Priorisierung)', 'In less than three weeks (priority)')}</option>
           </select></label>
         </div>
-        <label class="boardInquiry__check"><input name="remake_rush" type="checkbox" value="check-priority"> ${choose('Bitte prüfen, ob eine schnellere Fertigung gegen Aufpreis möglich ist.', 'Please check whether faster production is possible for an additional fee.')}</label>
+        <label class="boardInquiry__check"><input name="remake_rush" type="checkbox" value="check-priority" aria-describedby="remake-priority-note"> ${choose('Bitte prüft eine frühere Fertigung. Ein möglicher Aufpreis darf im Angebot stehen.', 'Please check whether earlier production is possible. You may include a surcharge in the quote.')}</label>
+        <p id="remake-priority-note" data-remake-priority-note aria-live="polite" hidden>${choose('Für einen Termin in weniger als drei Wochen musst du die Priorisierung bestätigen oder einen späteren Termin wählen.', 'For a date in less than three weeks, confirm priority or choose a later date.')}</p>
         <label>${choose('Weitere Sonderwünsche (optional)', 'Other requests (optional)')}<textarea name="remake_notes" rows="3" maxlength="3000"></textarea></label>
       </fieldset>`;
   }
@@ -122,8 +123,21 @@
         for (const option of form.elements.remake_groove.options) option.defaultSelected = option.value === value;
       }
     };
+    const priority = form.elements.remake_rush;
+    const priorityNote = box.querySelector('[data-remake-priority-note]');
+    const syncTiming = () => {
+      const now = new Date();
+      const earliestStandard = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + 21);
+      const deadline = form.elements.remake_deadline.valueAsNumber;
+      const earlier = form.elements.remake_lead_time.value === 'under-3-weeks'
+        || (Number.isFinite(deadline) && deadline < earliestStandard);
+      priority.required = earlier;
+      priorityNote.hidden = !earlier || priority.checked;
+      priority.setCustomValidity(priorityNote.hidden ? '' : priorityNote.textContent.trim());
+    };
     const sync = () => {
       variantSummary();
+      syncTiming();
       toggleOption(form.elements.remake_reservoir, form.elements.remake_groove, '[data-remake-reservoir]');
       toggleOption(form.elements.remake_engraving_text, form.elements.remake_engraving, '[data-remake-engraving-text]');
     };
@@ -131,6 +145,7 @@
     setKnownGroove(true);
     sync();
     box.addEventListener('change', sync);
+    box.addEventListener('input', syncTiming);
     remake = {
       sync,
       clear() {
@@ -208,6 +223,7 @@
   });
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    remake?.sync();
     if (pending || !form.reportValidity()) return;
     pending = true;
     track('inquiry_form_submit');
