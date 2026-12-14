@@ -11,6 +11,39 @@ const json = value => JSON.stringify(value).replace(/</g, '\\u003c');
 const origin = 'https://edlehoelzer.de';
 const previewListings = new Set(JSON.parse(fs.readFileSync(path.join(root,'tools/kitchen-preview/preview-eligibility.json'),'utf8')).listingIds);
 const catalog = data.products.filter(p => !p.canonicalProductId);
+
+// Pilot: keep quotes in the published archive, with an explicit listing and
+// excerpt allowlist. Skip any quote removed, updated or held for review.
+const reviewPilot = new Map([
+  ['4471048251', [
+    ['etsy-review-8491ddd212bb90c3', 'Der Teigschaber liegt super in der Hand, lässt sich sehr gut reinigen und bereichert mein Backhandwerk ungemein.'],
+    ['etsy-review-dcb27b7eaf7b85e2', 'Mein ausgewählter Schaber sieht sehr schön aus und liegt gut in der Hand.'],
+    ['etsy-review-a4923d8a8efa6e04', 'Das Holz ist gut gearbeitet und sehr wertig. Es lässt sich auch sehr gut damit arbeiten. Gravur ist auch sehr schön geworden.'],
+  ]],
+]);
+const reviewFile = path.join(root, 'data/reviews-all.json');
+const publishedReviews = fs.existsSync(reviewFile) ? JSON.parse(fs.readFileSync(reviewFile, 'utf8')) : [];
+function productReviews(listingId, en) {
+  const archive = en ? '/en/reviews/' : '/bewertungen/';
+  const reviews = (reviewPilot.get(String(listingId)) || []).flatMap(([id, excerpt]) => {
+    const review = publishedReviews.find(r => r.id === id && r.source === 'Etsy' &&
+      String(r.listingId) === String(listingId) && r.needsReview === false &&
+      r.reviewerName && Number.isInteger(r.rating) && r.rating >= 1 && r.rating <= 5 && r.text?.includes(excerpt));
+    return review ? [{...review, excerpt}] : [];
+  });
+  if (!reviews.length) return '';
+  const items = reviews.map(r => `<article class="productReviews__item">
+    <blockquote lang="de">„${esc(r.excerpt)}“</blockquote>
+    <p class="productReviews__meta">${esc(r.reviewerName)} · Etsy · <span aria-label="${r.rating} ${en ? 'out of 5 stars' : 'von 5 Sternen'}">${'★'.repeat(r.rating)}</span></p>
+    <p><a href="${archive}#${esc(r.id)}">${en ? 'Read the full review' : 'Ganze Bewertung lesen'}</a></p>
+  </article>`).join('');
+  return `<section class="productDetail__browse" id="${en ? 'product-reviews' : 'produktbewertungen'}" aria-labelledby="product-reviews-title">
+  <h2 id="product-reviews-title">${en ? 'Reviews for this dough scraper' : 'Bewertungen zu diesem Teigschaber'}</h2>
+  <p>${en ? 'Excerpts from Etsy reviews for this item, in the original German.' : 'Auszüge aus Etsy-Bewertungen zu diesem Artikel.'}</p>
+  <div class="productReviews__items">${items}</div>
+</section>`;
+}
+
 const onlyListing = process.argv.find(arg=>arg.startsWith('--listing='))?.slice('--listing='.length);
 if (onlyListing && !catalog.some(p=>String(p.listingId)===onlyListing)) throw new Error('Unknown listing: '+onlyListing);
 for (const en of [false, true]) {
@@ -57,6 +90,7 @@ for (const en of [false, true]) {
     }
     const variantText = p.variants?.length ? '<h2>' + (en ? 'Versions' : 'Ausführungen') + '</h2><ul>' + p.variants.map(v => '<li>' + esc(en ? v.nameEn : v.name) + ' · ' + esc(v.dimensions) + ' · ' + Number(v.priceOrder).toLocaleString(en ? 'en-IE' : 'de-DE', {style:'currency',currency:'EUR'}) + (v.availabilityStatus === 'sold' ? (en ? ' · Sold' : ' · Verkauft') : v.availabilityStatus === 'made_to_order' ? (en ? ' · Made to order' : ' · Auf Bestellung') : '') + (canRequestRecreation ? ' · <a href="' + esc(recreationUrl(v.id)) + '">' + (en ? 'Enquire about this version' : 'Diese Ausführung anfragen') + '</a>' : '') + '</li>').join('') + '</ul>' : '';
     const pageHeader = header.replace(/href="\/produkte.html"/g, 'href="' + p.productPath + '"').replace(/href="\/en\/products.html"/g, 'href="/en' + p.productPath + '"');
+    const reviews = productReviews(p.listingId, en);
     const html = `<!doctype html>
 <html lang="${en ? 'en' : 'de'}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -70,6 +104,7 @@ for (const en of [false, true]) {
 <link rel="icon" href="/assets/favicon-32x32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&amp;family=Playfair+Display:wght@500;600&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css?v=20261026-care-guarantee-r5">
+${reviews ? '<link rel="stylesheet" href="/assets/css/product-reviews.css">' : ''}
 <script type="application/ld+json">${json(schema)}</script>
 <script src="/assets/js/consent-manager.js?v=20261027-compact" defer></script>
 </head><body class="productDetailPage">
@@ -90,6 +125,7 @@ ${available ? '<a class="btn btn--emphasis" href="' + esc(p.etsyListingUrl || p.
 ${previewListings.has(p.listingId) ? '<a href="/brettvorschau/?listing=' + encodeURIComponent(p.listingId) + '&amp;entry=product' + (en ? '&amp;lang=en' : '') + '">' + (en ? 'View on my worktop' : 'Auf meinem Tresen ansehen') + '</a>' : ''}
 ${view.legalNotice(en)}
 </div></article></div>
+${reviews}
 <section class="productDetail__browse"><h2>${en ? 'Find your next favourite' : 'Dein nächstes Lieblingsstück'}</h2><a href="${en ? '/en/products.html#product-finder' : '/produkte.html#produktfinder'}">${en ? 'Explore the product finder' : 'Zum Produktfinder'}</a><details><summary>${en ? 'Browse all products' : 'Alle Produkte entdecken'}</summary><ul>${catalog.map(other => '<li><a href="' + (en ? '/en' : '') + other.productPath + '">' + esc(copy.text(other.displayName || other.name, en)) + '</a></li>').join('')}</ul></details></section>
 </main>${footer}
 <script src="/main.js?v=20261026-care-guarantee-r5"></script>

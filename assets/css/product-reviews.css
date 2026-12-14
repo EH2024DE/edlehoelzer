@@ -1,0 +1,5 @@
+.productReviews__items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:16px;margin-block:16px 0}
+.productReviews__item{display:flex;flex-direction:column;min-width:0;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--white-soft)}
+.productReviews__item blockquote{margin:0 0 12px;flex:1}
+.productReviews__item p{margin:4px 0}
+.productReviews__item a{text-decoration:underline;text-underline-offset:.2em}
