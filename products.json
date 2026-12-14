@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-10",
+  "updatedAt": "2026-12-14",
   "source": "Etsy Live-Abgleich 2026-09-07",
   "sourceNote": "Produktdaten wurden gegen den aktuellen Etsy-Shop abgeglichen. Aktive Listing-Titel und Verfügbarkeit werden zentral synchronisiert; bewusst als verkauft markierte Einzelstücke bleiben archiviert.",
   "purchaseRules": {
@@ -3079,7 +3079,7 @@
       "segment": "Stirnholz",
       "priceLabel": "ab 134,99 EUR",
       "priceOrder": 134.99,
-      "stock": 1,
+      "stock": null,
       "shortDescription": "Stirnholz, Buche, Kambala, 37,5 x 36 x 2,3 cm, 2,5 kg.",
       "longDescription": "Dieses massive Schachbrett-Schneidebrett aus Kambala & Buche bringt Professionalität und Stil in jede Küche – und macht auf der Tafel ebenso viel Eindruck wie am Grill. Ein echter Allrounder Ob rasches Meal-Prep, deftiges BBQ-Tranchieren oder stilvolles Servieren von Käse & Charcuterie: Das prägnante Schachbrett-Muster verleiht jedem Genuss-Moment Tiefe und.",
       "badges": [
@@ -3103,9 +3103,9 @@
         "https://i.etsystatic.com/54205761/r/il/8a4e93/6684705946/il_fullxfull.6684705946_1fqa.jpg"
       ],
       "etsyUrl": "https://www.etsy.com/de/listing/1783351692/cutting-board-wooden-chessboard-made-of",
-      "directListingUrlVerified": true,
+      "directListingUrlVerified": false,
       "featured": false,
-      "active": true,
+      "active": false,
       "needsReview": false,
       "dataVerified": true,
       "imageVerified": true,
@@ -3142,7 +3142,9 @@
       "displayName": "Stirnholzbrett aus Buche & Kambala",
       "deliveryDays": "2–3 Werktage",
       "etsyListingUrl": "https://www.etsy.com/de/listing/1783351692/cutting-board-wooden-chessboard-made-of",
-      "availabilityStatus": "available",
+      "availabilityStatus": "unavailable",
+      "availabilityNote": "Aktuell nicht verfügbar. Wenn du dir ein ähnliches Brett wünschst, frag eine Nachfertigung unverbindlich an.",
+      "availabilityNoteEn": "Currently unavailable. If you’d like a similar board, send us a no-obligation enquiry for a new build.",
       "videos": [
         {
           "src": "/assets/product-videos/buche-kambala-schachbrett-etsy.mp4",
@@ -3152,7 +3154,7 @@
       ],
       "titleVerifiedAt": "2026-10-26",
       "productPath": "/produkte/stirnholzbrett-buche-kambala/",
-      "inventoryCheckedAt": "2026-11-25T14:23:55.110Z"
+      "inventoryCheckedAt": "2026-12-14"
     },
     {
       "id": "etsy-export-31-schneidebrett-holz-stirnholz-nussbaum-46-x-36-x-4-6-cm-massivholz-handge",

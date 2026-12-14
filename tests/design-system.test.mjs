@@ -125,12 +125,18 @@ test('financial calculations and delivery rules stay unchanged during option UI 
   const snapshot=JSON.parse(fs.readFileSync(path.join(root,'data/inventory-public-snapshot.json'),'utf8'));
   for(const product of catalogAfter.products.filter(p=>p.inventoryCheckedAt)){
     const original=catalogBefore.products.find(p=>p.id===product.id);
-    if(product.availabilityStatus==='unavailable')assert.ok(Date.parse(product.inventoryCheckedAt)<=Date.parse(snapshot.checkedAt));
+    if(product.availabilityStatus==='unavailable'&&!snapshot.checkedAtByListing?.[product.listingId])assert.ok(Date.parse(product.inventoryCheckedAt)<=Date.parse(snapshot.checkedAt));
     else assert.equal(product.inventoryCheckedAt,snapshot.checkedAtByListing?.[product.listingId] ?? snapshot.checkedAt);
     if(product.availabilityStatus==='unavailable'){
       assert.ok(!Object.hasOwn(snapshot.quantities,product.listingId));
-      assert.ok(['1803930088','4370769708'].includes(product.listingId));
-      for(const key of ['active','availabilityStatus','availabilityNote','availabilityNoteEn']){if(key in original)product[key]=original[key];else delete product[key];}
+      assert.ok(['1783351692','1803930088','4370769708'].includes(product.listingId));
+      if(product.listingId==='1783351692'){
+        assert.equal(product.stock,null);
+        assert.equal(product.active,false);
+        assert.equal(product.directListingUrlVerified,false);
+        assert.equal(product.soldReason,undefined);
+      }
+      for(const key of ['active','directListingUrlVerified','availabilityStatus','availabilityNote','availabilityNoteEn']){if(key in original)product[key]=original[key];else delete product[key];}
     }else assert.equal(product.stock,snapshot.quantities[product.listingId]);
     product.stock=original.stock;delete product.inventoryCheckedAt;
   }

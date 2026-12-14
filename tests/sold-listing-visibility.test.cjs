@@ -64,6 +64,23 @@ test('the sold walnut and oak boards remain selectable in the actual catalogue p
   }
 });
 
+test('Buche and Kambala is unavailable, not sold, and links to a model-specific enquiry', () => {
+  const product = products.find(p => p.listingId === '1783351692');
+  assert.equal(product.availabilityStatus, 'unavailable');
+  assert.equal(product.stock, null);
+  assert.equal(product.active, false);
+  assert.equal(product.soldReason, undefined);
+  for (const [prefix, status, form] of [
+    ['', 'Aktuell nicht verfügbar', '/schneidebrett-nach-mass/'],
+    ['/en', 'Currently unavailable', '/en/custom-cutting-board/']
+  ]) {
+    const html = fs.readFileSync(path.join(root, prefix + product.productPath, 'index.html'), 'utf8');
+    assert.ok(html.includes(status));
+    assert.ok(html.includes(form + '?nachfertigung=' + encodeURIComponent(product.id)));
+    assert.doesNotMatch(html, /"offers":|https:\/\/www\.etsy\.com\/de\/listing\/1783351692/);
+  }
+});
+
 test('only the two owner-confirmed small-board variants are available at 59.99 EUR', () => {
   const p = products.find(p => p.listingId === '4599650982');
   assert.equal(p.active, true);
