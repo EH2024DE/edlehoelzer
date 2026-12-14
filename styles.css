@@ -7320,3 +7320,18 @@ button.productCard__slide:focus-visible{outline:2px solid var(--accent);outline-
 .productDetail .productPreview__roomPrompt .btn{justify-self:start}
 .productDetail .productPreview__actions{position:static;padding:0;background:transparent;backdrop-filter:none}
 @media(max-width:900px){.productDetail .productPreview{grid-template-columns:minmax(0,1fr)}.productDetail .productPreview__media{position:static}.productDetail .productPreview__content{padding:24px 0}.productDetail h1{font-size:26px}.productDetail__browse ul{columns:1}}
+
+/* Review archive: compact type and uncut images at narrow widths. */
+.reviewArchive { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.reviewArchive__intro { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:clamp(16px,4vw,48px); align-items:center; }
+.reviewArchive__intro h1 { font-size:clamp(1.75rem,4vw,2.875rem); line-height:1.15; letter-spacing:normal; margin:.25em 0 .45em; }
+.reviewArchive__intro > img { display:block; width:100%; height:auto; border-radius:6px; }
+.reviewArchive__intro p, .reviewArchive__notice, .reviewArchive__item blockquote { font-size:1rem; line-height:1.6; overflow-wrap:anywhere; }
+.reviewArchive .reviewArchive__meta { font-size:.875rem; line-height:1.5; }
+.reviewArchive__notice { margin:24px 0; }
+.reviewArchive__item { padding:18px 0; border-top:1px solid var(--line); scroll-margin-top:96px; }
+.reviewArchive__item h2 { font-size:1.125rem; line-height:1.3; letter-spacing:normal; margin:0 0 .3em; }
+.reviewArchive__item blockquote { margin:12px 0; }
+@media(max-width:700px) {
+  .reviewArchive__intro { grid-template-columns:minmax(0,1fr); gap:16px; }
+}
