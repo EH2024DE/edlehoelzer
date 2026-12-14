@@ -70,7 +70,7 @@ test('custom enquiry keeps the existing provider and required contact fields wit
   assert.equal(attr(form,'action'),'https://formspree.io/f/maqanpld');
   for(const name of ['email','message'])assert.equal(attr(nodes.find(n=>attr(n,'name')===name),'required'),'');
   assert.ok(nodes.some(n=>attr(n,'data-reference-note')!==undefined));
-  assert.ok(nodes.some(n=>n.tagName==='script'&&attr(n,'src')==='/assets/js/board-inquiry.js'));
+  assert.ok(nodes.some(n=>n.tagName==='script'&&(attr(n,'src')||'').split('?')[0]==='/assets/js/board-inquiry.js'));
 });
 test('custom board projects share the German gallery assets and page sequence',()=>{
   const docs=['schneidebrett-nach-mass/index.html','en/custom-cutting-board/index.html'].map(file=>walk(parse(fs.readFileSync(path.join(root,file),'utf8'))));

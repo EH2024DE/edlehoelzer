@@ -25,3 +25,9 @@
 #products-atelier-preview>.productCard{min-width:0;scroll-snap-align:start}
 @media(max-width:600px){#products-atelier-preview{grid-auto-columns:86%;gap:14px}.seoText>h2:not(:first-child),.seoText>div{margin-top:32px}}
 @media(max-width:600px){.boardInquiry__fields,.inquiryExamples{grid-template-columns:1fr}.boardInquiry{padding:32px 0}.boardInquiry .btn{width:100%;white-space:normal}}
+[data-board-inquiry] .boardInquiry__remake{min-width:0;margin:20px 0;padding:16px;border:1px solid #ccc;border-radius:4px}
+[data-board-inquiry] .boardInquiry__remake legend{padding:0 6px;font-weight:600}
+[data-board-inquiry] .boardInquiry__remake [hidden]{display:none!important}
+[data-board-inquiry] .boardInquiry__remake [data-remake-reference]{font-weight:600}
+[data-board-inquiry] .boardInquiry__remake .boardInquiry__check{display:flex;align-items:flex-start;gap:8px}
+[data-board-inquiry] .boardInquiry__remake .boardInquiry__check input{width:auto;margin-top:4px}

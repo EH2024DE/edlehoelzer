@@ -54,13 +54,30 @@ test('the sold walnut and oak boards remain selectable in the actual catalogue p
   const archived = products.find(p => p.listingId === '4297451235');
   assert.equal(isGridProduct(archived), false);
   for (const [prefix, label, request] of [
-    ['', 'Aktuell ausverkauft', '/schneidebrett-nach-mass/#anfrage'],
-    ['/en', 'Currently sold out', '/en/custom-cutting-board/#enquiry']
+    ['', 'Aktuell ausverkauft', '/schneidebrett-nach-mass/?nachfertigung=' + archived.id + '#anfrage'],
+    ['/en', 'Currently sold out', '/en/custom-cutting-board/?nachfertigung=' + archived.id + '#enquiry']
   ]) {
     const html = fs.readFileSync(path.join(root, prefix + archived.productPath, 'index.html'), 'utf8');
     assert.ok(html.includes(label));
     assert.ok(html.includes('href="' + request + '"'));
     assert.doesNotMatch(html, /"offers":|etsy\.com\/listing\/4297451235/);
+  }
+});
+
+test('Buche and Kambala is unavailable, not sold, and links to a model-specific enquiry', () => {
+  const product = products.find(p => p.listingId === '1783351692');
+  assert.equal(product.availabilityStatus, 'unavailable');
+  assert.equal(product.stock, null);
+  assert.equal(product.active, false);
+  assert.equal(product.soldReason, undefined);
+  for (const [prefix, status, form] of [
+    ['', 'Aktuell nicht verfügbar', '/schneidebrett-nach-mass/'],
+    ['/en', 'Currently unavailable', '/en/custom-cutting-board/']
+  ]) {
+    const html = fs.readFileSync(path.join(root, prefix + product.productPath, 'index.html'), 'utf8');
+    assert.ok(html.includes(status));
+    assert.ok(html.includes(form + '?nachfertigung=' + encodeURIComponent(product.id)));
+    assert.doesNotMatch(html, /"offers":|https:\/\/www\.etsy\.com\/de\/listing\/1783351692/);
   }
 });
 
@@ -92,4 +109,41 @@ test('only the two owner-confirmed small-board variants are available at 59.99 E
       available.map(v => p.id + '-' + v.id));
     schema.hasVariant.filter(v => v.offers).forEach(v => assert.equal(v.offers.price, 59.99));
   }
+});
+
+
+test('sold-board enquiry links preserve detail pages, variants and historical prices without purchase offers', () => {
+  const product = products.find(p => p.listingId === '4598989614');
+  assert.equal(product.stock, 0);
+  assert.equal(product.active, false);
+  assert.equal(product.visibility, 'inspiration');
+  assert.deepEqual(product.variants.map(v => [v.id,v.availabilityStatus,v.priceOrder]), [
+    ['plain','sold',284.99], ['groove','sold',299.99]
+  ]);
+  const eligible = products.filter(p => p.category === 'board' && !p.canonicalProductId &&
+    ['sold','unavailable'].includes(p.availabilityStatus));
+  for (const p of eligible) {
+    for (const [prefix, route, mark, cta] of [
+      ['', '/schneidebrett-nach-mass/', '#anfrage', 'Nachfertigung anfragen'],
+      ['/en', '/en/custom-cutting-board/', '#enquiry', 'Request a new build']
+    ]) {
+      const file = fs.readFileSync(path.join(root,prefix + p.productPath,'index.html'),'utf8');
+      assert.ok(file.includes('href="' + route + '?nachfertigung=' + encodeURIComponent(p.id) + mark + '"'), p.id);
+      assert.ok(file.includes(cta), p.id);
+      assert.doesNotMatch(file, /"offers":|Buy on Etsy|Auf Etsy konfigurieren und kaufen/);
+    }
+  }
+  for (const prefix of ['', '/en']) {
+    const file = fs.readFileSync(path.join(root,prefix + product.productPath,'index.html'),'utf8');
+    assert.match(file, /nachfertigung=etsy-4598989614&amp;variante=groove/);
+    assert.match(file, /nachfertigung=etsy-4598989614&amp;variante=plain/);
+  }
+  const main = fs.readFileSync(path.join(root,'main.js'),'utf8');
+  const from = main.indexOf('function boardRecreationUrl(');
+  const to = main.indexOf('document.documentElement.classList',from);
+  const url = vm.runInNewContext(main.slice(from,to) + '\nboardRecreationUrl');
+  assert.equal(url(product,true,'groove'), '/en/custom-cutting-board/?nachfertigung=etsy-4598989614&variante=groove#enquiry');
+  assert.equal(url({ ...product, availabilityStatus:'available' }, false), '');
+  const snapshot = require('../data/inventory-public-snapshot.json');
+  assert.equal(snapshot.quantities['4598989614'],0);
 });

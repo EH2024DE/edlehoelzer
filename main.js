@@ -241,6 +241,15 @@ function purchaseInquiryMailto(productName, productUrl, choices, english, balm) 
   return "mailto:info@edlehoelzer.de?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(lines.join("\r\n"));
 }
 
+function boardRecreationUrl(product, english, variantId) {
+  if (!product || !product.id || product.category !== 'board' ||
+      !['sold', 'unavailable'].includes(product.availabilityStatus)) return '';
+  return (english ? '/en/custom-cutting-board/' : '/schneidebrett-nach-mass/') +
+    '?nachfertigung=' + encodeURIComponent(product.id) +
+    (variantId ? '&variante=' + encodeURIComponent(variantId) : '') +
+    (english ? '#enquiry' : '#anfrage');
+}
+
 document.documentElement.classList.add("js");
 if (!document.querySelector('[data-photo-viewer-loader]')) {
   var photoStyle = document.createElement("link");
@@ -2072,7 +2081,7 @@ function initProductExperience() {
         '<section class="productPreview__package"><h3>' + (isEnglish ? 'Included with your selection' : 'Das ist dabei') + '</h3><ul data-product-package>' + renderPackageItems(product) + '</ul><p>' + escapeHtml(isEnglish ? 'Other products and decorative items shown in photos are not included.' : 'Weitere abgebildete Produkte und Dekoration sind nicht enthalten.') + '</p></section>' +
         renderEarlyPurchaseAction(product) +
         renderLegalGuaranteeNotice(isEnglish) +
-        (!hasEtsy ? '<p class="productCard__availability">' + escapeHtml(isEnglish ? (product.availabilityNoteEn || labels.unavailableText) : (product.availabilityNote || labels.unavailableText)) + '</p><a class="btn btn--emphasis" href="' + escapeAttribute(isEnglish ? (product.requestUrlEn || 'mailto:info@edlehoelzer.de?subject=Similar%20board%20inquiry') : (product.requestUrl || '/schneidebrett-nach-mass/')) + '">' + escapeHtml(labels.askSimilar) + '</a>' : '') +
+        (!hasEtsy ? renderUnavailableBoardAction(product) : '') +
         (product.category === 'board' && product.active !== false && String(product.listingId) !== '4440690649' && Number(product.priceOrder) > 100 ? '<div class="productPreview__roomPrompt" data-enhanced="true"><p>' + (isEnglish ? 'See this board in your own kitchen before deciding.' : 'Sieh dir dieses Brett vor dem Kauf in deiner Küche an.') + '</p><button type="button" class="btn btn--secondary" data-kitchen-preview="' + escapeAttribute(product.listingId || '') + '">' + (isEnglish ? 'View on my worktop' : 'Auf meinem Tresen ansehen') + '</button></div>' : '') +
         '<div class="productPreview__actions">' + renderProductWhatsappPrompt(product, hasEtsy) + renderPreviewCompareControls(product, source || 'preview') + '</div>' +
         (reason ? '<div class="productPreview__reason"><strong>' + escapeHtml(labels.finderReason) + '</strong><p>' + escapeHtml(reason) + '</p></div>' : '') +
@@ -3364,6 +3373,20 @@ function initProductExperience() {
       (hasFreeShippingGermany(product) ? '<span class="productPreview__shipping">' + escapeHtml(labels.freeShippingGermany) + '</span>' : "") +
       '</div>' +
     '</div>';
+  }
+
+  function renderUnavailableBoardAction(product) {
+    var selected = purchaseSelection(product).woodVariant;
+    var requestUrl = boardRecreationUrl(product, isEnglish, selected);
+    var message = isEnglish ? (product.availabilityNoteEn || labels.unavailableText) : (product.availabilityNote || labels.unavailableText);
+    var url = requestUrl || (isEnglish ? (product.requestUrlEn || 'mailto:info@edlehoelzer.de?subject=Similar%20board%20inquiry') : (product.requestUrl || '/schneidebrett-nach-mass/'));
+    var callToAction = requestUrl ? (isEnglish ? 'Request a new build' : 'Nachfertigung anfragen') : labels.askSimilar;
+    var variants = requestUrl && (product.variants || []).length ? '<ul>' + product.variants.map(function (variant) {
+      return '<li><a href="' + escapeAttribute(boardRecreationUrl(product, isEnglish, variant.id)) + '">' +
+        escapeHtml(isEnglish ? 'Enquire about: ' + (variant.nameEn || variant.name) : 'Anfragen: ' + variant.name) + '</a></li>';
+    }).join('') + '</ul>' : '';
+    return '<p class="productCard__availability">' + escapeHtml(message) + '</p><a class="btn btn--emphasis" href="' +
+      escapeAttribute(url) + '">' + escapeHtml(callToAction) + '</a>' + variants;
   }
 
   function renderEarlyPurchaseAction(product) {
@@ -5284,6 +5307,13 @@ function initProductsPage() {
     var compareAriaLabel = isEnglish ? "Compare " + productName : productName + " vergleichen";
     var detailButton = '<button class="btn btn--emphasis" type="button" aria-label="' + escapeAttribute(detailAriaLabel) + '" data-product-preview="' + escapeAttribute(product.id) + '" data-product-source="' + escapeAttribute(productSource) + '"' + reasonAttribute + '>' + escapeHtml(detailsLabel) + '</button>';
     var compareButton = '<button class="productCard__compareUtility' + (compared ? ' is-in-compare' : '') + '" type="button" aria-label="' + escapeAttribute(compareAriaLabel) + '" data-product-compare="' + escapeAttribute(product.id) + '" data-product-source="' + escapeAttribute(productSource) + '" aria-pressed="' + (compared ? 'true' : 'false') + '">' + escapeHtml(compareLabel) + '</button>';
+
+    var recreation = boardRecreationUrl(product, isEnglish);
+    if (recreation) {
+      return '<div class="ctaRow ctaRow--stacked">' + detailButton +
+        '<a class="btn btn--secondary" href="' + escapeAttribute(recreation) + '">' +
+        escapeHtml(isEnglish ? 'Request a new build' : 'Nachfertigung anfragen') + '</a></div>';
+    }
 
     if (product.inspirationOnly === true) {
       return '<div class="ctaRow ctaRow--stacked">' + detailButton + '<a class="btn btn--secondary" href="' + (isEnglish ? "mailto:info@edlehoelzer.de?subject=Similar%20board%20inquiry" : "/schneidebrett-nach-mass/") + '">' +

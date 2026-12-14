@@ -66,6 +66,8 @@ test('reference source pages preserve baseline markup outside the bilingual home
       .replace(/<script type="application\/ld\+json">(.*?)<\/script>/,(_,source)=>{const schema=JSON.parse(source);delete schema.offers;return JSON.stringify(schema);})
       .replace(/<\/h1><p>[^<]+<\/p>\n(?:<p>279,99 EUR<\/p>)?/,'</h1>\n')
       .replace(/<a class="btn btn--emphasis" href="[^"]+"[^>]*>[^<]+<\/a>\n/,'')
+      .replace('<p>Dieses Brett ist nicht auf Lager. Frag uns unverbindlich an, wenn wir ein ähnliches Brett nach deinen Wünschen fertigen sollen.</p>','')
+      .replace('<p>This board is not in stock. Ask us about making a new one, with your choice of details. No order is placed.</p>','')
       :['index.html','en/index.html'].includes(file)?html
       .replace(/^[ \t]*<link rel="stylesheet" href="\/assets\/css\/homepage-refinement\.css[^"]*">\n/gm,'')
       .replace(/(\/assets\/js\/product-grid\.js\?v=)[^"]+/g,'$1')
@@ -123,12 +125,18 @@ test('financial calculations and delivery rules stay unchanged during option UI 
   const snapshot=JSON.parse(fs.readFileSync(path.join(root,'data/inventory-public-snapshot.json'),'utf8'));
   for(const product of catalogAfter.products.filter(p=>p.inventoryCheckedAt)){
     const original=catalogBefore.products.find(p=>p.id===product.id);
-    if(product.availabilityStatus==='unavailable')assert.ok(Date.parse(product.inventoryCheckedAt)<=Date.parse(snapshot.checkedAt));
+    if(product.availabilityStatus==='unavailable'&&!snapshot.checkedAtByListing?.[product.listingId])assert.ok(Date.parse(product.inventoryCheckedAt)<=Date.parse(snapshot.checkedAt));
     else assert.equal(product.inventoryCheckedAt,snapshot.checkedAtByListing?.[product.listingId] ?? snapshot.checkedAt);
     if(product.availabilityStatus==='unavailable'){
       assert.ok(!Object.hasOwn(snapshot.quantities,product.listingId));
-      assert.ok(['1803930088','4370769708'].includes(product.listingId));
-      for(const key of ['active','availabilityStatus','availabilityNote','availabilityNoteEn']){if(key in original)product[key]=original[key];else delete product[key];}
+      assert.ok(['1783351692','1803930088','4370769708'].includes(product.listingId));
+      if(product.listingId==='1783351692'){
+        assert.equal(product.stock,null);
+        assert.equal(product.active,false);
+        assert.equal(product.directListingUrlVerified,false);
+        assert.equal(product.soldReason,undefined);
+      }
+      for(const key of ['active','directListingUrlVerified','availabilityStatus','availabilityNote','availabilityNoteEn']){if(key in original)product[key]=original[key];else delete product[key];}
     }else assert.equal(product.stock,snapshot.quantities[product.listingId]);
     product.stock=original.stock;delete product.inventoryCheckedAt;
   }
@@ -144,6 +152,21 @@ test('financial calculations and delivery rules stay unchanged during option UI 
     for(const key of ['active','stock','featured','availabilityStatus','directListingUrlVerified','visibility','inspirationOnly','soldReason','replacementStrategy','requestUrl','requestUrlEn','availabilityNote','availabilityNoteEn']){
       if(key in original)product[key]=original[key];else delete product[key];
     }
+  }
+  const erbstueck=catalogAfter.products.find(p=>p.listingId==='4598989614'),originalErbstueck=catalogBefore.products.find(p=>p.listingId==='4598989614');
+  assert.equal(snapshot.quantities['4598989614'],0);
+  assert.equal(erbstueck.active,false);
+  assert.equal(erbstueck.availabilityStatus,'sold');
+  assert.equal(erbstueck.directListingUrlVerified,false);
+  assert.equal(erbstueck.visibility,'inspiration');
+  assert.equal(erbstueck.inspirationOnly,true);
+  assert.equal(erbstueck.replacementStrategy,'request_similar');
+  assert.match(erbstueck.soldReason,/Etsy Shop Manager confirmed sold out/);
+  assert.match(erbstueck.longDescription,/DIESES STÜCK IST VERKAUFT/);
+  assert.deepEqual(erbstueck.variants.map(v=>v.priceOrder),originalErbstueck.variants.map(v=>v.priceOrder));
+  erbstueck.variants.forEach((v,i)=>{assert.equal(v.availabilityStatus,'sold');v.availabilityStatus=originalErbstueck.variants[i].availabilityStatus;});
+  for(const key of ['active','availabilityStatus','directListingUrlVerified','visibility','inspirationOnly','replacementStrategy','soldReason','longDescription']){
+    if(key in originalErbstueck)erbstueck[key]=originalErbstueck[key];else delete erbstueck[key];
   }
   for(const [id,price,label] of [['1783359006',189.99,'ab 189,99 EUR'],['1818046728',69.70,'ab 69,70 EUR']]){
     const product=catalogAfter.products.find(p=>p.listingId===id),original=catalogBefore.products.find(p=>p.listingId===id);
