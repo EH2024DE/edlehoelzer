@@ -29,6 +29,13 @@ const reviewPilot = new Map([
     ['etsy-review-c934fc24564469fc', 'Die Qualität ist top, das Holz nimmt das Wachs super auf und fühlt sich danach wie neu an.'],
     ['etsy-review-adaf66c318d743cc', 'Gute Grösse, lässt sich sehr gut auftragen'],
   ]],
+  ['1874454440', [
+    ['etsy-review-a3b44ce62573c86e', 'So müssen sie nicht einfach in einer Schublade verschwinden, sondern sind ordentlich und gleichzeitig griffbereit.'],
+    ['etsy-review-d4835950774eb5e9', 'Serkan and the team did a fantastic job creating a custom heartwood black walnut holder for my cutting board.', 'en'],
+  ]],
+  ['4389604739', [
+    ['etsy-review-c01c58c17bc83e0a', 'Exzellenter Kundenservice, hochwertige und ausgefallene/individualisierte Ware.'],
+  ]],
   ['1818046728', [
     ['etsy-review-a246ac4ee1c88672', 'You can really tell this was made with care—the wood is high quality, the finish is smooth, and the weight is perfect.', 'en'],
   ]],
