@@ -5,7 +5,7 @@ const path=require('node:path');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 
 test('only the pilot product pages show reviews for their exact Etsy listing',()=>{
-  const counts=new Map([['4471048251',3],['4470469056',3],['1881802291',2],['1818046728',1]]);
+  const counts=new Map([['4471048251',3],['4470469056',3],['1881802291',2],['1818046728',1],['4389604739',1],['1874454440',2]]);
   const products=JSON.parse(read('products.json')).products;
   const reviews=JSON.parse(read('data/reviews-all.json'));
   for(const [lang,archive,heading] of [
