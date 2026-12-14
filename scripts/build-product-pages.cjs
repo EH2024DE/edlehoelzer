@@ -20,26 +20,38 @@ const reviewPilot = new Map([
     ['etsy-review-dcb27b7eaf7b85e2', 'Mein ausgewählter Schaber sieht sehr schön aus und liegt gut in der Hand.'],
     ['etsy-review-a4923d8a8efa6e04', 'Das Holz ist gut gearbeitet und sehr wertig. Es lässt sich auch sehr gut damit arbeiten. Gravur ist auch sehr schön geworden.'],
   ]],
+  ['4470469056', [
+    ["etsy-review-c00d40e9b1653f0c","Liegen toll in der Hand, man spürt die liebevolle Bearbeitung"],
+    ['etsy-review-3c63e63b70aeace6', 'außerdem ist es das Gleiche Holz wie schon unsere Schneidebretter.'],
+    ['etsy-review-192e86544e311e24', 'Alles super. Lässt sich gut mit arbeiten'],
+  ]],
+  ['1881802291', [
+    ['etsy-review-c934fc24564469fc', 'Die Qualität ist top, das Holz nimmt das Wachs super auf und fühlt sich danach wie neu an.'],
+    ['etsy-review-adaf66c318d743cc', 'Gute Grösse, lässt sich sehr gut auftragen'],
+  ]],
+  ['1818046728', [
+    ['etsy-review-a246ac4ee1c88672', 'You can really tell this was made with care—the wood is high quality, the finish is smooth, and the weight is perfect.', 'en'],
+  ]],
 ]);
 const reviewFile = path.join(root, 'data/reviews-all.json');
 const publishedReviews = fs.existsSync(reviewFile) ? JSON.parse(fs.readFileSync(reviewFile, 'utf8')) : [];
 function productReviews(listingId, en) {
   const archive = en ? '/en/reviews/' : '/bewertungen/';
-  const reviews = (reviewPilot.get(String(listingId)) || []).flatMap(([id, excerpt]) => {
+  const reviews = (reviewPilot.get(String(listingId)) || []).flatMap(([id, excerpt, lang = 'de']) => {
     const review = publishedReviews.find(r => r.id === id && r.source === 'Etsy' &&
       String(r.listingId) === String(listingId) && r.needsReview === false &&
       r.reviewerName && Number.isInteger(r.rating) && r.rating >= 1 && r.rating <= 5 && r.text?.includes(excerpt));
-    return review ? [{...review, excerpt}] : [];
+    return review ? [{...review, excerpt, lang}] : [];
   });
   if (!reviews.length) return '';
   const items = reviews.map(r => `<article class="productReviews__item">
-    <blockquote lang="de">„${esc(r.excerpt)}“</blockquote>
+    <blockquote lang="${r.lang}">${r.lang === 'en' ? '“' : '„'}${esc(r.excerpt)}“</blockquote>
     <p class="productReviews__meta">${esc(r.reviewerName)} · Etsy · <span aria-label="${r.rating} ${en ? 'out of 5 stars' : 'von 5 Sternen'}">${'★'.repeat(r.rating)}</span></p>
     <p><a href="${archive}#${esc(r.id)}">${en ? 'Read the full review' : 'Ganze Bewertung lesen'}</a></p>
   </article>`).join('');
   return `<section class="productDetail__browse" id="${en ? 'product-reviews' : 'produktbewertungen'}" aria-labelledby="product-reviews-title">
-  <h2 id="product-reviews-title">${en ? 'Reviews for this dough scraper' : 'Bewertungen zu diesem Teigschaber'}</h2>
-  <p>${en ? 'Excerpts from Etsy reviews for this item, in the original German.' : 'Auszüge aus Etsy-Bewertungen zu diesem Artikel.'}</p>
+  <h2 id="product-reviews-title">${en ? 'Reviews for this product' : 'Bewertungen zu diesem Produkt'}</h2>
+  <p>${en ? 'Excerpts from Etsy reviews for this item, in their original language.' : 'Auszüge aus Etsy-Bewertungen zu diesem Artikel.'}</p>
   <div class="productReviews__items">${items}</div>
 </section>`;
 }
