@@ -81,3 +81,14 @@ test('Christmas links open only verified standard boards in either catalogue',()
     assert.ok(walk(intro).some(n=>attr(n,'href')==='/'+file+'#'+anchor));
   }
 });
+
+test('both built homepages and the press facts agree on delivered countries',()=>{
+  const press=fs.readFileSync(path.join(root,'presse/index.html'),'utf8');
+  assert.match(press,/18 Länder:[^<]*Belgien und Spanien/);
+  for(const reference of references.filter(r=>r.template==='home')){
+    const nodes=walk(parse(renderReference(reference).html));
+    const subline=nodes.find(n=>attr(n,'data-review-subline')!==undefined);
+    assert.equal(attr(subline,'data-delivery-country-count'),'18');
+    assert.match(text(subline),reference.route==='/en/'?/Delivered to 18 countries/:/In 18 Länder geliefert/);
+  }
+});
