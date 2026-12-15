@@ -81,3 +81,13 @@ test('Christmas links open only verified standard boards in either catalogue',()
     assert.ok(walk(intro).some(n=>attr(n,'href')==='/'+file+'#'+anchor));
   }
 });
+
+test('homepages show the Etsy sales count without shipping footprint claims',()=>{
+  const press=fs.readFileSync(path.join(root,'presse/index.html'),'utf8');
+  assert.doesNotMatch(press,/Bereits beliefert|\d+ Länder:/i);
+  for(const reference of references.filter(r=>r.template==='home')){
+    const nodes=walk(parse(renderReference(reference).html));
+    const subline=nodes.find(n=>attr(n,'data-review-subline')!==undefined);
+    assert.doesNotMatch(text(subline),/Länder geliefert|Delivered to|Europaweit|Europe-wide/i);
+  }
+});

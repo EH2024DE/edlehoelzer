@@ -1308,7 +1308,7 @@ function initReviewTrustStrips() {
       if (meta.ratingAverage && !meta.needsReview) {
         headline.textContent = meta.ratingAverage.toLocaleString(config.locale, { minimumFractionDigits: 1 }) + " Sterne auf " + meta.source;
       }
-      subline.textContent = meta.ratingCount + (config.isEnglish ? " reviews · " : " Bewertungen · ") + meta.transactionSoldCount + (config.isEnglish ? " sales via Etsy · Delivered to 16 countries." : " Verkäufe über Etsy · In 16 Länder geliefert.");
+      subline.textContent = meta.ratingCount + (config.isEnglish ? " reviews · " : " Bewertungen · ") + meta.transactionSoldCount + (config.isEnglish ? " sales via Etsy" : " Verkäufe über Etsy");
     }
     track.innerHTML = reviews.map(buildReviewCard).join("");
 
