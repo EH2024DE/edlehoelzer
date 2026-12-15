@@ -82,13 +82,12 @@ test('Christmas links open only verified standard boards in either catalogue',()
   }
 });
 
-test('both built homepages and the press facts agree on delivered countries',()=>{
+test('homepages show the Etsy sales count without shipping footprint claims',()=>{
   const press=fs.readFileSync(path.join(root,'presse/index.html'),'utf8');
-  assert.match(press,/18 Länder:[^<]*Belgien und Spanien/);
+  assert.doesNotMatch(press,/Bereits beliefert|\d+ Länder:/i);
   for(const reference of references.filter(r=>r.template==='home')){
     const nodes=walk(parse(renderReference(reference).html));
     const subline=nodes.find(n=>attr(n,'data-review-subline')!==undefined);
-    assert.equal(attr(subline,'data-delivery-country-count'),'18');
-    assert.match(text(subline),reference.route==='/en/'?/Delivered to 18 countries/:/In 18 Länder geliefert/);
+    assert.doesNotMatch(text(subline),/Länder geliefert|Delivered to|Europaweit|Europe-wide/i);
   }
 });

@@ -72,12 +72,10 @@ export function refineHomepage(document,reference){
     const eyebrow=walk(reviewRoot).find(n=>has(n,'eyebrow'));if(eyebrow)set(eyebrow,'hidden','');
     const headline=walk(reviewRoot).find(n=>attr(n,'data-review-headline')!==undefined);
     const subline=walk(reviewRoot).find(n=>attr(n,'data-review-subline')!==undefined);
-    const countryCount=Number(attr(subline,'data-delivery-country-count'));
-    const delivery=countryCount>0?(english?` · Delivered to ${countryCount} countries.`:` · In ${countryCount} Länder geliefert.`):'';
     const rating=Number(meta.ratingAverage).toLocaleString(english?'en-GB':'de-DE',{minimumFractionDigits:1});
     for(const [node,value] of [
       [headline,english?'Customer reviews':'Kundenstimmen'],
-      [subline,`${meta.ratingCount} ${english?'Etsy reviews':'Etsy-Bewertungen'} · ${googleReviewMeta().ratingCount} ${english?'Google reviews':'Google-Bewertungen'} · ${meta.transactionSoldCount} ${english?'sales via Etsy':'Verkäufe über Etsy'}${delivery}`]
+      [subline,`${meta.ratingCount} ${english?'Etsy reviews':'Etsy-Bewertungen'} · ${googleReviewMeta().ratingCount} ${english?'Google reviews':'Google-Bewertungen'} · ${meta.transactionSoldCount} ${english?'sales via Etsy':'Verkäufe über Etsy'}`]
     ]){node.childNodes=[];for(const child of parseFragment(escape(value)).childNodes)append(node,child);}
     const reviews=featuredReviews();
     const track=walk(reviewRoot).find(n=>attr(n,'data-review-track')!==undefined);
