@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const data = JSON.parse(fs.readFileSync(path.join(root, 'products.json'), 'utf8'));
 const source = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
-const view = vm.runInNewContext(source.slice(0, source.indexOf('document.documentElement.classList')) + '\n({copy:EdleProductCopy, packageItems:productPackageItems, legalNotice:renderLegalGuaranteeNotice})', { });
+const view = vm.runInNewContext(source.slice(0, source.indexOf('document.documentElement.classList')) + '\n({copy:EdleProductCopy, packageItems:productPackageItems, legalNotice:renderLegalGuaranteeNotice, recreationLink:boardRecreationUrl})', { });
 const copy = view.copy;
 const esc = value => String(value || '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const json = value => JSON.stringify(value).replace(/</g, '\\u003c');
@@ -77,37 +77,35 @@ for (const en of [false, true]) {
     if (!p.productPath) throw new Error('Missing stable productPath: ' + p.id);
     const url = (en ? '/en' : '') + p.productPath;
     const title = copy.text(p.displayName || p.name, en);
-    const description = en ? copy.text(p.shortDescription || p.displayName, true) : (p.shortDescription || p.displayName || p.name);
+    const description = en ? (p.shortDescriptionEn || copy.text(p.shortDescription || p.displayName, true)) : (p.shortDescription || p.displayName || p.name);
     const sold = p.availabilityStatus === 'sold';
     const available = p.active === true && ['available', 'made_to_order'].includes(p.availabilityStatus) && (p.availabilityStatus === 'made_to_order' || !(Number.isFinite(p.stock) && p.stock <= 0));
     const archivedBoard = sold && p.visibility === 'archive' && p.category === 'board';
     const status = sold ? (archivedBoard ? (en ? 'Currently sold out' : 'Aktuell ausverkauft') : (en ? 'Sold · One-of-a-kind inspiration' : 'Verkauft · Ein Unikat als Inspiration')) : available ? (p.availabilityStatus === 'made_to_order' ? (en ? 'Made to order' : 'Auf Bestellung') : (en ? 'Available' : 'Verfügbar')) : (en ? 'Currently unavailable' : 'Aktuell nicht verfügbar');
     const canRequestRecreation = p.category === 'board' && ['sold','unavailable'].includes(p.availabilityStatus);
-    const recreationUrl = variantId => (en ? '/en/custom-cutting-board/' : '/schneidebrett-nach-mass/') +
-      '?nachfertigung=' + encodeURIComponent(p.id) + (variantId ? '&variante=' + encodeURIComponent(variantId) : '') +
-      (en ? '#enquiry' : '#anfrage');
+    const recreationUrl = variantId => view.recreationLink(p, en, variantId);
     const inquiryLink = canRequestRecreation ? recreationUrl() :
       (en ? (p.requestUrlEn || 'mailto:info@edlehoelzer.de?subject=Custom%20board%20inquiry') : (p.requestUrl || '/schneidebrett-nach-mass/'));
     const inquiryLabel = canRequestRecreation ? (en ? 'Request a new build' : 'Nachfertigung anfragen') :
       (en ? 'Request a similar piece' : 'Ähnliches Stück anfragen');
     const inquiryNote = archivedBoard ? (en ? p.availabilityNoteEn : p.availabilityNote) : '';
-    const facts = [[en ? 'Wood / material' : 'Holz / Material', p.material], [en ? 'Dimensions' : 'Maße', p.dimensionsReviewRequired ? (en ? 'See current offer' : 'Siehe aktuelles Angebot') : p.sizeLabel], [en ? 'Thickness' : 'Stärke', p.dimensionsReviewRequired ? '' : p.thicknessLabel]];
+    const facts = [[en ? 'Wood / material' : 'Holz / Material', en && p.materialEn || p.material], [en ? 'Dimensions' : 'Maße', p.dimensionsReviewRequired ? (en ? 'See current offer' : 'Siehe aktuelles Angebot') : (en && p.sizeLabelEn || p.sizeLabel)], [en ? 'Thickness' : 'Stärke', p.dimensionsReviewRequired ? '' : (en && p.thicknessLabelEn || p.thicknessLabel)]];
     const schema = {'@context':'https://schema.org', '@type':'Product', name:title, description, image:(p.gallery?.length ? p.gallery : [p.image]).map(image=>new URL(image,origin).href), sku:p.id, url:origin + url, brand:{'@type':'Brand',name:'Edle Hölzer'}};
     // No offer for archived/sold pieces, and no invented prices for variants.
     if (available && p.directListingUrlVerified && p.priceOrder > 0 && !p.variants?.length) schema.offers = {'@type':'Offer', url:origin + url, priceCurrency:'EUR', price:p.priceOrder, availability:'https://schema.org/' + (p.availabilityStatus === 'made_to_order' ? 'PreOrder' : 'InStock')};
     if (p.variants?.length) {
       schema['@type'] = 'ProductGroup';
       schema.productGroupID = p.id;
-      schema.variesBy = [p.listingId === '4417507555' ? 'https://schema.org/material' : 'https://schema.org/pattern'];
+      schema.variesBy = [p.variantMode === 'individual-stock' ? 'https://schema.org/size' : p.listingId === '4417507555' ? 'https://schema.org/material' : 'https://schema.org/pattern'];
       schema.hasVariant = p.variants.map(v => ({'@type':'Product', sku:p.id + '-' + v.id,
         name:title + ' · ' + (en ? v.nameEn : v.name), description,
         image:new URL(v.image || p.image, origin).href,
-        ...(v.dimensions ? {size:v.dimensions} : {}),
-        ...(p.listingId === '4417507555' ? {material:en ? v.nameEn : v.name} : {pattern:en ? v.nameEn : v.name}),
+        ...(v.dimensions ? {size:en && v.dimensionsEn || v.dimensions} : {}),
+        ...(p.variantMode === 'individual-stock' ? {material:en && p.materialEn || p.material} : p.listingId === '4417507555' ? {material:en ? v.nameEn : v.name} : {pattern:en ? v.nameEn : v.name}),
         ...(available && ['available','made_to_order'].includes(v.availabilityStatus) ? {offers:{'@type':'Offer', url:origin + url + '?variante=' + encodeURIComponent(v.id), price:v.priceOrder, priceCurrency:'EUR', availability:'https://schema.org/' + (v.availabilityStatus === 'made_to_order' ? 'PreOrder' : 'InStock')}} : {})
       }));
     }
-    const variantText = p.variants?.length ? '<h2>' + (en ? 'Versions' : 'Ausführungen') + '</h2><ul>' + p.variants.map(v => '<li>' + esc(en ? v.nameEn : v.name) + ' · ' + esc(v.dimensions) + ' · ' + Number(v.priceOrder).toLocaleString(en ? 'en-IE' : 'de-DE', {style:'currency',currency:'EUR'}) + (v.availabilityStatus === 'sold' ? (en ? ' · Sold' : ' · Verkauft') : v.availabilityStatus === 'made_to_order' ? (en ? ' · Made to order' : ' · Auf Bestellung') : '') + (canRequestRecreation ? ' · <a href="' + esc(recreationUrl(v.id)) + '">' + (en ? 'Enquire about this version' : 'Diese Ausführung anfragen') + '</a>' : '') + '</li>').join('') + '</ul>' : '';
+    const variantText = p.variants?.length ? '<h2>' + (en ? 'Versions' : 'Ausführungen') + '</h2><ul>' + p.variants.map(v => '<li>' + esc(en ? v.nameEn : v.name) + (p.variantMode !== 'individual-stock' && v.dimensions ? ' · ' + esc(en && v.dimensionsEn || v.dimensions) : '') + ' · ' + Number(v.priceOrder).toLocaleString(en ? 'en-IE' : 'de-DE', {style:'currency',currency:'EUR'}) + (p.variantMode === 'individual-stock' && Number.isFinite(v.etsyJuiceGroovePrice) ? (en ? ' without juice groove · ' : ' ohne Saftrille · ') + Number(v.etsyJuiceGroovePrice).toLocaleString(en ? 'en-IE' : 'de-DE', {style:'currency',currency:'EUR'}) + (en ? ' with juice groove on Etsy' : ' mit Saftrille auf Etsy') : '') + (v.availabilityStatus === 'sold' ? (en ? ' · Sold' : ' · Verkauft') : v.availabilityStatus === 'made_to_order' ? (en ? ' · Made to order' : ' · Auf Bestellung') : '') + (recreationUrl(v.id) ? ' · <a href="' + esc(recreationUrl(v.id)) + '">' + (en ? 'Enquire about this version' : 'Diese Ausführung anfragen') + '</a>' : '') + '</li>').join('') + '</ul>' : '';
     const pageHeader = header.replace(/href="\/produkte.html"/g, 'href="' + p.productPath + '"').replace(/href="\/en\/products.html"/g, 'href="/en' + p.productPath + '"');
     const reviews = productReviews(p.listingId, en);
     const html = `<!doctype html>

@@ -107,19 +107,27 @@ test('financial calculations and delivery rules stay unchanged during option UI 
   catalogAfter.purchaseRules.juiceGrooveOptionListingIds=catalogAfter.purchaseRules.juiceGrooveOptionListingIds.filter(id=>id!==newBoard.listingId);
   catalogAfter.products=catalogAfter.products.filter(p=>p!==newBoard);
   const old=catalogBefore.products.find(p=>p.listingId==='4599650982'),sold=catalogAfter.products.find(p=>p.listingId==='4599650982');
-  assert.equal(sold.stock,2);assert.equal(sold.active,true);assert.equal(sold.inspirationOnly,false);assert.equal(sold.availabilityStatus,'available');
+  assert.equal(sold.stock,1);assert.equal(sold.active,true);assert.equal(sold.inspirationOnly,false);assert.equal(sold.availabilityStatus,'available');
   assert.equal(sold.priceOrder,59.99);assert.equal(sold.priceLabel,'59,99 EUR');
   for(const key of ['active','availabilityStatus','priceOrder','priceLabel'])sold[key]=old[key];delete sold.inspirationOnly;
   delete sold.visibility;delete sold.availabilityVerifiedAt;
-  sold.variants.forEach((v,i)=>{assert.equal(v.availabilityStatus,['oak-plum','oak-walnut-beech-2'].includes(v.id)?'available':'sold');v.availabilityStatus=old.variants[i].availabilityStatus;delete v.stock;});
+  sold.variants.forEach((v,i)=>{assert.equal(v.availabilityStatus,v.id==='oak-plum'?'available':'sold');v.availabilityStatus=old.variants[i].availabilityStatus;delete v.stock;});
   const oldWalnut=catalogBefore.products.find(p=>p.listingId==='1850610674'),walnut=catalogAfter.products.find(p=>p.listingId==='1850610674');
   assert.equal(walnut.stock,0);assert.equal(walnut.active,false);assert.equal(walnut.featured,false);assert.equal(walnut.inspirationOnly,true);assert.equal(walnut.availabilityStatus,'sold');
   for(const key of ['active','featured','availabilityStatus'])walnut[key]=oldWalnut[key];delete walnut.inspirationOnly;
   const larch=catalogAfter.products.find(p=>p.listingId==='1818046728');
-  assert.equal(larch.stock,JSON.parse(fs.readFileSync(path.join(root,'data/inventory-public-snapshot.json'),'utf8')).quantities[larch.listingId]);assert.equal(larch.availabilityStatus,'made_to_order');
-  assert.match(larch.availabilityNote,/nicht auf Lager/);
+  assert.equal(larch.stock,JSON.parse(fs.readFileSync(path.join(root,'data/inventory-public-snapshot.json'),'utf8')).quantities[larch.listingId]);
+  assert.equal(larch.availabilityStatus,'available');
+  assert.equal(larch.priceOrder,119.7);
+  assert.equal(larch.priceLabel,'ab 119,70 EUR');
+  assert.equal(larch.priceVerifiedAt,'2026-12-17');
+  assert.equal(larch.variantMode,'individual-stock');
+  assert.equal(larch.variants.length,7);
+  assert.ok(larch.variants.every(v=>v.availabilityStatus==='available'&&v.stock===1&&v.image&&v.dimensions&&v.etsyJuiceGroovePrice>v.priceOrder));
+  assert.equal(new Set(larch.variants.map(v=>v.image)).size,7);
+  assert.equal(larch.availabilityNote,undefined);
   const oldLarch=catalogBefore.products.find(p=>p.listingId==='1818046728');
-  for(const key of ['availabilityStatus','deliveryDays','availabilityNote','availabilityNoteEn']){
+  for(const key of ['active','availabilityStatus','availabilityVerifiedAt','priceOrder','priceLabel','priceVerifiedAt','deliveryDays','availabilityNote','availabilityNoteEn','inquiryPossible','etsyUrl','etsyListingUrl','source','material','materialEn','sizeLabel','thicknessLabel','dimensions','shortDescription','shortDescriptionEn','longDescription','sizeLabelEn','thicknessLabelEn','badges','variantMode','defaultVariantId','variantLabel','variantLabelEn','etsyOptionsOnly','variants','image','gallery']){
     if(key in oldLarch)larch[key]=oldLarch[key];else delete larch[key];
   }
   const snapshot=JSON.parse(fs.readFileSync(path.join(root,'data/inventory-public-snapshot.json'),'utf8'));
@@ -168,7 +176,7 @@ test('financial calculations and delivery rules stay unchanged during option UI 
   for(const key of ['active','availabilityStatus','directListingUrlVerified','visibility','inspirationOnly','replacementStrategy','soldReason','longDescription']){
     if(key in originalErbstueck)erbstueck[key]=originalErbstueck[key];else delete erbstueck[key];
   }
-  for(const [id,price,label] of [['1783359006',189.99,'ab 189,99 EUR'],['1818046728',69.70,'ab 69,70 EUR']]){
+  for(const [id,price,label] of [['1783359006',189.99,'ab 189,99 EUR']]){
     const product=catalogAfter.products.find(p=>p.listingId===id),original=catalogBefore.products.find(p=>p.listingId===id);
     assert.equal(product.priceOrder,price);
     assert.equal(product.priceLabel,label);

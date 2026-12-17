@@ -3,12 +3,12 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {createRequire} from 'node:module';
 import {parseFragment} from 'parse5';
-import {root,walk,attr} from './audit-design-system.mjs';
+import {root,walk,attr,text} from './audit-design-system.mjs';
 import {comparisonHtml} from './refurbishment-comparison.mjs';
 const require=createRequire(import.meta.url),display=require('../assets/js/catalog-display.js');
-const catalog=JSON.parse(fs.readFileSync(path.join(root,'products.json'),'utf8')).products;
+const catalogSource=JSON.parse(fs.readFileSync(path.join(root,'products.json'),'utf8')),catalog=catalogSource.products;
 const source=fs.readFileSync(path.join(root,'main.js'),'utf8');
-const copy=vm.runInNewContext(source.slice(0,source.indexOf('document.documentElement.classList'))+'\nEdleProductCopy');
+const {copy,cost}=vm.runInNewContext(source.slice(0,source.indexOf('document.documentElement.classList'))+'\n({copy:EdleProductCopy,cost:EdleLongTermCost})');
 const has=(n,c)=>(attr(n,'class')||'').split(/\s+/).includes(c);
 const set=(n,k,v)=>{const a=n.attrs.find(a=>a.name===k);if(a)a.value=v;else n.attrs.push({name:k,value:v});};
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
@@ -31,6 +31,15 @@ export function refineProductAudit(document,reference){
     if(heading){heading.childNodes=[];for(const n of parseFragment(escape(title)).childNodes)append(heading,n);}
     const content=walk(productRoot).find(n=>has(n,'productPreview__content'));
     if(content){
+      // Never show a first-paint estimate without its matching primary price.
+      // Variant pages have no canonical primary price until the catalogue selects one.
+      const estimate=cost.calculate(product,null,product.priceOrder,catalogSource.purchaseRules?.currency||'EUR',en,/^(ab|from)\s/i.test(product.priceLabel||''));
+      const price=content.childNodes.find(n=>n.tagName==='p'&&text(n).trim()===String(product.priceLabel||'').trim());
+      if(estimate&&price){
+        const note=parseFragment(cost.render(estimate,en)).childNodes[0];
+        set(note,'data-ds-added','long-term-cost');
+        note.parentNode=content;content.childNodes.splice(content.childNodes.indexOf(price)+1,0,note);
+      }
       if(product.active&&['available','made_to_order'].includes(product.availabilityStatus)){
         const trust=parseFragment(`<p class="productPurchaseTrust" data-ds-added="purchase-trust">${en?'Personal service. ':'Persönlicher Service. '}<a href="https://www.etsy.com/legal/buyers/" target="_blank" rel="noopener" data-etsy-policy>${en?'Purchase Protection for eligible orders under Etsy’s terms.':'Käuferschutz für berechtigte Bestellungen nach Etsy-Bedingungen.'}</a></p>`).childNodes[0];
         const action=walk(content).find(n=>n.tagName==='a'&&/etsy\.com/.test(attr(n,'href')||''));

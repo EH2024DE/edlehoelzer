@@ -7,7 +7,7 @@
   let started = false;
   let pending = false;
   const track = name => window.EdleAnalytics?.track(name, {source: location.pathname, form_id: 'board_inquiry'});
-  // Only catalog-backed, unavailable boards can enter the remake flow.
+  // Only catalog-backed, unavailable boards or explicitly unavailable variants can enter the remake flow.
   const remakeParams = new URLSearchParams(location.search);
   const remakeId = remakeParams.get('nachfertigung');
   const remakeVariantId = remakeParams.get('variante');
@@ -78,7 +78,8 @@
     const summary = box.querySelector('[data-remake-reference]');
     const variants = form.elements.remake_variant;
     if (variants) {
-      for (const v of product.variants) {
+      const entireBoardUnavailable = ['sold', 'unavailable'].includes(product.availabilityStatus);
+      for (const v of product.variants.filter(v => entireBoardUnavailable || ['sold', 'unavailable'].includes(v.availabilityStatus))) {
         const label = isEnglish ? (v.nameEn || v.name) : (v.name || v.nameEn);
         if (!label) continue;
         const option = document.createElement('option');
@@ -168,7 +169,8 @@
       .then(catalog => {
         if (externalReferenceChosen) return;
         const product = catalog?.products?.find(p => p.id === remakeId && p.category === 'board'
-          && ['sold', 'unavailable'].includes(p.availabilityStatus)
+          && (['sold', 'unavailable'].includes(p.availabilityStatus)
+            || p.variants?.some(v => v.id === remakeVariantId && ['sold', 'unavailable'].includes(v.availabilityStatus)))
           && typeof p.productPath === 'string' && /^\/produkte\/[a-z0-9-]+\/$/.test(p.productPath)
           && (p.displayName || p.name));
         if (product) installRemake(product);

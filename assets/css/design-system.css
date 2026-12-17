@@ -359,6 +359,27 @@
   .ds-site [data-purchase-price-label],.ds-site [data-purchase-delivery]{font-size:var(--text-meta);font-weight:400}
   .ds-site [data-purchase-price]{font-size:var(--text-price);font-weight:500;display:block;margin-top:var(--space-2)}
   .ds-site .productPreview__purchaseMeta{margin-top:var(--space-3)}
+  /* Long-term illustration: small text action, no extra price treatment. */
+  html:has(body[data-ds-template="product"] [data-product-page]){scrollbar-gutter:stable}
+  html:has(.productCostDialog[open]){overflow:hidden}
+  .ds-site .productCost{margin:2px 0 0}
+  .ds-site .productCost__trigger{display:inline-flex;align-items:flex-start;gap:5px;max-width:100%;min-height:var(--size-target);padding:2px 4px 4px 0;border:0;background:none;color:var(--color-text-muted);font:400 var(--text-meta)/1.4 var(--font-sans);text-align:left;cursor:pointer}
+  .ds-site .productCost__trigger:is(:hover,:focus-visible) span{text-decoration:underline;text-underline-offset:3px}
+  .ds-site .productCost__icon{flex:none;margin-top:.2em}
+  .productCost__sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .ds-site .productCostDialog{position:fixed;inset:0;width:min(410px,calc(100% - 32px));max-width:none;max-height:calc(100dvh - 32px);padding:0;border:var(--border);border-radius:8px;background:var(--color-surface);color:var(--color-text);overscroll-behavior:contain}
+  .ds-site .productCostDialog::backdrop{background:#2427233b;backdrop-filter:blur(1px)}
+  .ds-site .productCostDialog__panel{padding:14px 18px 18px}
+  .ds-site .productCostDialog__head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3)}
+  .ds-site .productCostDialog__head h3{margin:0;font:600 var(--text-control)/1.35 var(--font-sans)}
+  .ds-site .productCostDialog__close{flex:none;padding:0;border:0;background:none;color:var(--color-text);font:400 23px/1 var(--font-sans);min-inline-size:var(--size-target);min-block-size:var(--size-target);cursor:pointer}
+  .ds-site .productCostDialog__close:focus-visible{outline-offset:-3px}
+  .ds-site .productCostDialog__panel p{margin:5px 0 0;font:400 var(--text-meta)/1.55 var(--font-sans)}
+  .ds-site .productCostDialog__panel .productCostDialog__equation{font-weight:550;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .ds-site .productCostDialog__panel .productCostDialog__families{margin-top:var(--space-3)}
+  .ds-site .productCostDialog__panel .productCostDialog__note{color:var(--color-text-muted);font-size:13px;margin-top:var(--space-2)}
+  @media(max-width:600px){.ds-site .productCostDialog{inset:auto 0 max(12px,env(safe-area-inset-bottom));margin:0 auto;width:min(410px,calc(100% - 28px))}}
+
   .ds-site .productPreview__earlyPurchase{margin-block:var(--space-5)}
   .ds-site .productPreview__earlyPurchase>p{margin:0;font-size:var(--text-meta);line-height:1.55;color:var(--color-text-muted)}
   .ds-site .productPreview__purchaseChannels [data-purchase-inquiry]{background:transparent;color:var(--color-accent);border-color:var(--color-accent)}

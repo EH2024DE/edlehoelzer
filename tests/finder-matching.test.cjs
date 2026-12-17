@@ -165,9 +165,9 @@ test('invalid, sold, inspiration, inactive and unverified data cannot be recomme
 test('zero stock cannot be advertised as available; confirmed made-to-order remains eligible', () => {
   const larch={...byListing('1818046728'),stock:0};
   assert.equal(larch.stock,0);
-  assert.equal(larch.availabilityStatus,'made_to_order');
-  assert.equal(matcher.eligible(larch),true);
-  assert.equal(matcher.eligible({...larch,availabilityStatus:'available'}),false);
+  assert.equal(larch.availabilityStatus,'available');
+  assert.equal(matcher.eligible(larch),false);
+  assert.equal(matcher.eligible({...larch,availabilityStatus:'made_to_order'}),true);
   assert.equal(matcher.eligible({...larch,availabilityStatus:'available',stock:1}),true);
 });
 test('serving with stationary handling recommends working boards, not antipasti platters', () => {
@@ -187,7 +187,7 @@ test('serving sets remain eligible without inventing an unknown thickness', () =
 test('sold oak and walnut boards are excluded while available compact variants remain eligible', () => {
   const compact = byListing('4599650982');
   assert.equal(compact.availabilityStatus, 'available');
-  assert.equal(compact.stock, 2);
+  assert.equal(compact.stock, 1);
   assert.equal(matcher.eligible(compact), true);
   for (const id of ['1774262638', '1850610674']) {
     const product = byListing(id);
