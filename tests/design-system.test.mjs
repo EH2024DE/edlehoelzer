@@ -121,10 +121,14 @@ test('financial calculations and delivery rules stay unchanged during option UI 
   assert.equal(larch.priceOrder,119.7);
   assert.equal(larch.priceLabel,'ab 119,70 EUR');
   assert.equal(larch.priceVerifiedAt,'2026-12-17');
-  assert.equal(larch.variantMode,'individual-stock');
+  assert.equal(larch.variantMode,'etsy-stock-overview');
   assert.equal(larch.variants.length,7);
   assert.ok(larch.variants.every(v=>v.availabilityStatus==='available'&&v.stock===1&&v.image&&v.dimensions&&v.etsyJuiceGroovePrice>v.priceOrder));
   assert.equal(new Set(larch.variants.map(v=>v.image)).size,7);
+  const baselineLarch=catalogBefore.products.find(p=>p.listingId==='1818046728');
+  assert.equal(larch.image,baselineLarch.image);
+  assert.deepEqual(larch.gallery,[...new Set([...baselineLarch.gallery,...larch.variants.map(v=>v.image)])]);
+
   assert.equal(larch.availabilityNote,undefined);
   const oldLarch=catalogBefore.products.find(p=>p.listingId==='1818046728');
   for(const key of ['active','availabilityStatus','availabilityVerifiedAt','priceOrder','priceLabel','priceVerifiedAt','deliveryDays','availabilityNote','availabilityNoteEn','inquiryPossible','etsyUrl','etsyListingUrl','source','material','materialEn','sizeLabel','thicknessLabel','dimensions','shortDescription','shortDescriptionEn','longDescription','sizeLabelEn','thicknessLabelEn','badges','variantMode','defaultVariantId','variantLabel','variantLabelEn','etsyOptionsOnly','variants','image','gallery']){

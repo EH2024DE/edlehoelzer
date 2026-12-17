@@ -75,16 +75,18 @@ const origin = process.env.PRODUCT_URL || 'http://127.0.0.1:8184';
     }
     for (const prefix of ['', '/en']) {
       await page.goto(origin + prefix + '/produkte/laerche-stirnholzbrett/');
-      const options = page.locator('[data-purchase-variant]');
-      await options.waitFor();
-      assert.equal(await options.locator('option:not(:disabled)').count(),7);
+      await page.locator('[data-purchase-price]').waitFor();
+      assert.equal(await page.locator('[data-purchase-variant]').count(),0);
       assert.match(await page.locator('[data-purchase-price]').innerText(),/119[,.]70/);
-      assert.match(await page.locator('[data-purchase-variant-summary]').innerText(),/134[,.]70/);
-      await options.selectOption('stock-7565192194');
-      assert.match(await page.locator('[data-purchase-price]').innerText(),/125[,.]70/);
-      assert.match(await page.locator('[data-product-cost-line]').innerText(),/1[,.]7/);
-      assert.match(await page.locator('[data-purchase-variant-summary]').innerText(),/139[,.]70/);
-      assert.match(await page.locator('img[data-preview-main]').first().getAttribute('src'),/9036929930/);
+      assert.match(await page.locator('[data-product-cost-line]').innerText(),/1[,.]6/);
+      const overview=page.locator('[data-etsy-stock-overview]');
+      assert.match(await overview.innerText(),/7 (?:Bretter auf Lager|boards in stock)/);
+      await overview.locator('summary').click();
+      assert.equal(await overview.locator('li:visible').count(),7);
+      const thumbUrls=await page.locator('[data-preview-media][data-preview-type="image"]').evaluateAll(els=>els.map(el=>el.getAttribute('data-preview-src')));
+      assert.deepEqual(thumbUrls.slice(-7).map(url=>url.match(/\/(\d+)\/il_/)[1]),['9036929930','9084750107','9036929912','9036929886','9036929862','9036929826','9084749863']);
+      assert.match(await page.locator('img[data-preview-main]').first().getAttribute('src'),/7993195989/);
+      assert.match(await page.getByRole('link',{name:/Exemplar auf Etsy auswählen|Choose your board on Etsy/}).getAttribute('href'),/1818046728/);
     }
     console.log('Daily-cost DE mobile and EN desktop, no jump, keyboard/touch, focus, backdrop, variant and option updates passed.');
   } finally { await browser.close(); }

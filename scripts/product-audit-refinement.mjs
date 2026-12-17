@@ -45,7 +45,7 @@ export function refineProductAudit(document,reference){
         const action=walk(content).find(n=>n.tagName==='a'&&/etsy\.com/.test(attr(n,'href')||''));
         if(action){trust.parentNode=action.parentNode;action.parentNode.childNodes.splice(action.parentNode.childNodes.indexOf(action)+1,0,trust);}else append(content,trust);
       }
-      const variantNote=product.active&&product.availabilityStatus==='available'&&(product.category==='accessory'||product.variants?.length)?(en?' Choose your available wood and version in the shop.':' Deine verfügbare Holzart und Ausführung wählst du im Shop.') : '';
+      const variantNote=product.variantMode!=='etsy-stock-overview'&&product.active&&product.availabilityStatus==='available'&&(product.category==='accessory'||product.variants?.length)?(en?' Choose your available wood and version in the shop.':' Deine verfügbare Holzart und Ausführung wählst du im Shop.') : '';
       const custom=product.listingId==='4484195050';
       const inquiry=product.active&&product.availabilityStatus==='made_to_order'?` <a class="textLink" href="${custom?'/schneidebrett-nach-mass/#anfrage':'mailto:info@edlehoelzer.de?subject='+encodeURIComponent((en?'Enquiry: ':'Anfrage: ')+title)}">${custom?(en?'Enquire about your custom board':'Wunschbrett anfragen'):(en?'Enquire about this board':'Dieses Brett anfragen')} →</a>`:'';
       const stock=parseFragment(`<p class="productInventory" data-ds-added="inventory">${escape(inventory+variantNote)}${inquiry}</p>`).childNodes[0];

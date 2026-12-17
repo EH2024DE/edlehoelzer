@@ -254,6 +254,20 @@ function boardRecreationUrl(product, english, variantId) {
     (english ? '#enquiry' : '#anfrage');
 }
 
+function renderEtsyStockOverview(product, english) {
+  if (!product || product.variantMode !== 'etsy-stock-overview' || product.availabilityStatus !== 'available') return '';
+  var pieces = (product.variants || []).filter(function (variant) {
+    return variant.availabilityStatus === 'available' && (variant.stock == null || variant.stock > 0);
+  });
+  if (!pieces.length) return '';
+  function esc(value) { return String(value || '').replace(/[&<>"]/g, function (s) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[s]; }); }
+  var heading = english ? pieces.length + (pieces.length === 1 ? ' board in stock' : ' boards in stock') : pieces.length + (pieces.length === 1 ? ' Brett auf Lager' : ' Bretter auf Lager');
+  return '<section class="productPreview__section" data-etsy-stock-overview><h3>' + heading + '</h3><p>' +
+    (english ? 'The last photos in the gallery show the individual boards, in the order listed below.' : 'Die letzten Fotos der Galerie zeigen die Einzelstücke in der Reihenfolge dieser Liste.') +
+    '</p><details class="productPreview__stockSizes" data-ds-motion="native"><summary>' + (english ? 'Dimensions and weights' : 'Maße und Gewichte') +
+    '</summary><ul>' + pieces.map(function (piece) { return '<li>' + esc(english ? piece.nameEn : piece.name) + '</li>'; }).join('') + '</ul></details></section>';
+}
+
 // Editorial estimate only; never use this for a sale price, offer or checkout.
 var EdleLongTermCost = (function () {
   var yearsByFamily = { endGrain: 20, edgeGrain: 20, servingBoard: 20, spatula: 10, scraper: 10, butterKnife: 10 };
@@ -2047,7 +2061,7 @@ function initProductExperience() {
     var product = productMap[productPage.dataset.productPage];
     if (!product) return;
     var variantId = new URLSearchParams(location.search).get('variante');
-    if ((product.variants || []).some(function (v) { return v.id === variantId; })) purchaseSelections[product.id] = {woodVariant:variantId};
+    if (product.variantMode !== 'etsy-stock-overview' && (product.variants || []).some(function (v) { return v.id === variantId; })) purchaseSelections[product.id] = {woodVariant:variantId};
     function enhanceProductPage() {
       var restoreCostFocus = document.activeElement.matches('[data-product-cost-open]');
       productPage.innerHTML = renderProductPreview(product, 'product-page', '');
@@ -2144,7 +2158,7 @@ function initProductExperience() {
   function renderProductPreview(product, source, reason) {
     var media = productMedia(product);
     var variant = purchaseVariant(product);
-    if (variant && variant.image) {
+    if (product.variantMode !== 'etsy-stock-overview' && variant && variant.image) {
       media = orderProductMedia(media, variant.image);
     }
     var main = media[0];
@@ -2168,15 +2182,16 @@ function initProductExperience() {
         '<p class="productPreview__eyebrow">' + escapeHtml(EdleProductCopy.text(product.segment || product.category || "Edle Hölzer", isEnglish)) + '</p>' +
         '<h2 id="product-preview-title">' + escapeHtml(title) + '</h2>' +
         renderPurchaseHeadline(product, source) +
+        (product.variantMode === 'etsy-stock-overview' ? renderEtsyStockOverview(product, isEnglish) + renderEarlyPurchaseAction(product) : '') +
         (facts.length ? '<section class="productPreview__section"><h3>' + escapeHtml(labels.keyFacts) + '</h3><dl class="productPreview__facts">' + facts.map(function (fact) {
           return '<div><dt>' + escapeHtml(fact[0]) + '</dt><dd>' + escapeHtml(fact[1]) + '</dd></div>';
         }).join("") + '</dl></section>' : "") +
         renderPurchaseConfigurator(product) +
         '<section class="productPreview__package"><h3>' + (isEnglish ? 'Included with your selection' : 'Das ist dabei') + '</h3><ul data-product-package>' + renderPackageItems(product) + '</ul><p>' + escapeHtml(isEnglish ? 'Other products and decorative items shown in photos are not included.' : 'Weitere abgebildete Produkte und Dekoration sind nicht enthalten.') + '</p></section>' +
-        renderEarlyPurchaseAction(product) +
+        (product.variantMode === 'etsy-stock-overview' ? '' : renderEarlyPurchaseAction(product)) +
         renderLegalGuaranteeNotice(isEnglish) +
         (!hasEtsy ? renderUnavailableBoardAction(product) : '') +
-        (product.category === 'board' && product.active !== false && String(product.listingId) !== '4440690649' && Number(product.priceOrder) > 100 ? '<div class="productPreview__roomPrompt" data-enhanced="true"><p>' + (isEnglish ? 'See this board in your own kitchen before deciding.' : 'Sieh dir dieses Brett vor dem Kauf in deiner Küche an.') + '</p><button type="button" class="btn btn--secondary" data-kitchen-preview="' + escapeAttribute(product.listingId || '') + '">' + (isEnglish ? 'View on my worktop' : 'Auf meinem Tresen ansehen') + '</button></div>' : '') +
+        (product.category === 'board' && product.variantMode !== 'etsy-stock-overview' && product.active !== false && String(product.listingId) !== '4440690649' && Number(product.priceOrder) > 100 ? '<div class="productPreview__roomPrompt" data-enhanced="true"><p>' + (isEnglish ? 'See this board in your own kitchen before deciding.' : 'Sieh dir dieses Brett vor dem Kauf in deiner Küche an.') + '</p><button type="button" class="btn btn--secondary" data-kitchen-preview="' + escapeAttribute(product.listingId || '') + '">' + (isEnglish ? 'View on my worktop' : 'Auf meinem Tresen ansehen') + '</button></div>' : '') +
         '<div class="productPreview__actions">' + renderProductWhatsappPrompt(product, hasEtsy) + renderPreviewCompareControls(product, source || 'preview') + '</div>' +
         (reason ? '<div class="productPreview__reason"><strong>' + escapeHtml(labels.finderReason) + '</strong><p>' + escapeHtml(reason) + '</p></div>' : '') +
         '<details class="productPreview__detail"><summary>' + (isEnglish ? 'Material & craft' : 'Material & Handwerk') + '</summary><p class="productPreview__proof">' + escapeHtml(productProof(product)) + '</p><p>' + escapeHtml(product.category === 'board' ? labels.boardExperiencePromise : productExperienceText(product)) + '</p>' + (hasEngravingControl(product) ? '<p>' + escapeHtml(labels.engravingExperiencePromise) + '</p>' : '') + '</details>' +
@@ -2880,13 +2895,12 @@ function initProductExperience() {
     var woodVariant = variant && ['4417507555', '4599650982'].includes(String(product.listingId));
     pushFact(facts, labels.wood, woodVariant ? (isEnglish ? variant.nameEn : variant.name) : (isEnglish && product.materialEn || product.material));
     pushFact(facts, labels.construction, constructionLabel(product));
-    var individualBoard = variant && product.variantMode === 'individual-stock';
-    pushFact(facts, labels.dimensions, variant && variant.dimensions ? (isEnglish && variant.dimensionsEn || variant.dimensions) : dimensionLabel(product));
-    if (!individualBoard) pushFact(facts, labels.thickness, displayThicknessLabel(product));
-    if (individualBoard) pushFact(facts, labels.weight, isEnglish ? variant.weightEn : variant.weight);
-    else if (!variant || !variant.dimensions) pushFact(facts, labels.weight, exactWeightLabel(product));
+    var stockOverview = product.variantMode === 'etsy-stock-overview';
+    pushFact(facts, labels.dimensions, stockOverview ? (isEnglish && product.sizeLabelEn || product.sizeLabel) : (variant && variant.dimensions ? (isEnglish && variant.dimensionsEn || variant.dimensions) : dimensionLabel(product)));
+    pushFact(facts, labels.thickness, stockOverview && isEnglish ? product.thicknessLabelEn : displayThicknessLabel(product));
+    if (!stockOverview && (!variant || !variant.dimensions)) pushFact(facts, labels.weight, exactWeightLabel(product));
     if (product.category === "board") {
-      if (individualBoard && Number.isFinite(variant.etsyJuiceGroovePrice)) pushFact(facts, labels.juiceGroove, labels.optional);
+      if (stockOverview && (product.variants || []).some(function (v) { return v.availabilityStatus === 'available' && Number.isFinite(v.etsyJuiceGroovePrice); })) pushFact(facts, labels.juiceGroove, labels.optional);
       else pushFact(facts, labels.juiceGroove, String(product.listingId) === '4598989614' && variant ? (variant.id === 'groove' ? labels.included : booleanLabel(false)) : juiceGrooveFactLabel(product));
     }
     pushFact(facts, labels.engraving, engravingLabel(product));
@@ -3307,10 +3321,6 @@ function initProductExperience() {
   function purchaseVariantSummary(product) {
     var variant = purchaseVariant(product);
     if (!variant) return "";
-    if (product.variantMode === 'individual-stock' && Number.isFinite(variant.etsyJuiceGroovePrice)) {
-      return (isEnglish ? 'Without juice groove: ' : 'Ohne Saftrille: ') + formatCurrency(variant.priceOrder) +
-        (isEnglish ? ' · With juice groove on Etsy: ' : ' · Mit Saftrille auf Etsy: ') + formatCurrency(variant.etsyJuiceGroovePrice);
-    }
     return (isEnglish ? variant.nameEn : variant.name) + (variant.dimensions ? " · " + EdleProductCopy.text(variant.dimensions, isEnglish) : "") + " · " +
       (variant.availabilityStatus === "made_to_order" ? (isEnglish ? "Made to order; timing agreed individually" : "Fertigung auf Bestellung; Zeit nach Abstimmung") : (isEnglish ? "Available" : "Verfügbar"));
   }
@@ -3504,6 +3514,13 @@ function initProductExperience() {
     if (!hasVerifiedListing(product)) {
       return "";
     }
+    if (product.variantMode === 'etsy-stock-overview') {
+      return '<div class="productPreview__earlyPurchase"><div class="productPreview__purchaseChannels"><a class="btn btn--emphasis" href="' +
+        escapeAttribute(etsyActionUrl(product)) + '" target="_blank" rel="noopener" data-etsy-link data-product-etsy="' + escapeAttribute(product.id) + '">' +
+        escapeHtml(isEnglish ? 'Choose your board on Etsy' : 'Exemplar auf Etsy auswählen') + '</a></div><p>' +
+        escapeHtml(isEnglish ? 'Choose your board and juice groove option on Etsy, where you will see the exact price.' : 'Auf Etsy wählst du dein Exemplar und siehst den genauen Preis mit oder ohne Saftrille.') +
+        '</p></div>';
+    }
     var selectionNote = purchaseOptions(product).length || (product.variants || []).length
       ? (isEnglish ? "Choose your options in the Etsy listing. Your selection here is a price preview and is not transferred to Etsy." : "Deine Ausführung wählst du im Etsy-Angebot. Die Auswahl hier dient der Preisvorschau und wird nicht an Etsy übertragen.")
       : (isEnglish ? "Checkout takes place on Etsy. Check the final price and availability there." : "Der Kauf erfolgt über Etsy. Endpreis und Verfügbarkeit bestätigst du dort.");
@@ -3561,7 +3578,7 @@ function initProductExperience() {
   }
 
   function renderPurchaseConfigurator(product) {
-    if (!hasVerifiedListing(product)) {
+    if (product.variantMode === 'etsy-stock-overview' || !hasVerifiedListing(product)) {
       return "";
     }
     var options = purchaseOptions(product);
@@ -3570,7 +3587,7 @@ function initProductExperience() {
       ((product.variants || []).length ? '<label class="productPreview__variant">' + escapeHtml(isEnglish ? (product.variantLabelEn || 'Wood species') : (product.variantLabel || 'Holzart')) + '<select data-purchase-variant data-product-id="' + escapeAttribute(product.id) + '">' + product.variants.map(function (variant) {
         var sold = variant.availabilityStatus === 'sold';
         return '<option value="' + escapeAttribute(variant.id) + '"' + (purchaseVariant(product).id === variant.id ? ' selected' : '') + (sold ? ' disabled' : '') + '>' + escapeHtml((isEnglish ? variant.nameEn : variant.name) + ' · ' + formatCurrency(variant.priceOrder) + (sold ? (isEnglish ? ' · Sold' : ' · Verkauft') : '')) + '</option>';
-      }).join('') + '</select></label><p data-purchase-variant-summary>' + escapeHtml(purchaseVariantSummary(product)) + '</p><p class="productPreview__trust">' + escapeHtml(product.variantMode === 'individual-stock' ? (isEnglish ? 'The price shown is for this board without a juice groove. Select the same board by dimensions and weight on Etsy.' : 'Der angezeigte Preis gilt ohne Saftrille. Wähle auf Etsy anhand von Maßen und Gewicht dasselbe Exemplar.') : product.etsyOptionsOnly ? (isEnglish ? 'Prices depend on the selected design. Confirm dimensions, personalisation and the final price on Etsy.' : 'Der Preis richtet sich nach der gewählten Ausführung. Maße, Personalisierung und Endpreis bestätigst du auf Etsy.') : (isEnglish ? 'Base prices exclude the optional juice groove (+€15). The oak photos show the reference piece; use the worktop preview for the other woods.' : 'Grundpreise ohne optionale Saftrille (+15 €). Die Eichenfotos zeigen das Referenzstück; die anderen Holzarten findest du in der Tresenvorschau.')) + '</p>' : '') +
+      }).join('') + '</select></label><p data-purchase-variant-summary>' + escapeHtml(purchaseVariantSummary(product)) + '</p><p class="productPreview__trust">' + escapeHtml(product.etsyOptionsOnly ? (isEnglish ? 'Prices depend on the selected design. Confirm dimensions, personalisation and the final price on Etsy.' : 'Der Preis richtet sich nach der gewählten Ausführung. Maße, Personalisierung und Endpreis bestätigst du auf Etsy.') : (isEnglish ? 'Base prices exclude the optional juice groove (+€15). The oak photos show the reference piece; use the worktop preview for the other woods.' : 'Grundpreise ohne optionale Saftrille (+15 €). Die Eichenfotos zeigen das Referenzstück; die anderen Holzarten findest du in der Tresenvorschau.')) + '</p>' : '') +
       (options.length ? '<h3>' + escapeHtml(labels.configuration) + '</h3><div class="productPreview__optionList">' +
         options.map(function (option) {
           var hidden = option.id === "careBalm" && careBalmIsIncluded(product);

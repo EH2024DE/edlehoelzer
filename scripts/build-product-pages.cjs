@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const data = JSON.parse(fs.readFileSync(path.join(root, 'products.json'), 'utf8'));
 const source = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
-const view = vm.runInNewContext(source.slice(0, source.indexOf('document.documentElement.classList')) + '\n({copy:EdleProductCopy, packageItems:productPackageItems, legalNotice:renderLegalGuaranteeNotice, recreationLink:boardRecreationUrl})', { });
+const view = vm.runInNewContext(source.slice(0, source.indexOf('document.documentElement.classList')) + '\n({copy:EdleProductCopy, packageItems:productPackageItems, legalNotice:renderLegalGuaranteeNotice, recreationLink:boardRecreationUrl,stockOverview:renderEtsyStockOverview})', { });
 const copy = view.copy;
 const esc = value => String(value || '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const json = value => JSON.stringify(value).replace(/</g, '\\u003c');
@@ -93,19 +93,24 @@ for (const en of [false, true]) {
     const schema = {'@context':'https://schema.org', '@type':'Product', name:title, description, image:(p.gallery?.length ? p.gallery : [p.image]).map(image=>new URL(image,origin).href), sku:p.id, url:origin + url, brand:{'@type':'Brand',name:'Edle Hölzer'}};
     // No offer for archived/sold pieces, and no invented prices for variants.
     if (available && p.directListingUrlVerified && p.priceOrder > 0 && !p.variants?.length) schema.offers = {'@type':'Offer', url:origin + url, priceCurrency:'EUR', price:p.priceOrder, availability:'https://schema.org/' + (p.availabilityStatus === 'made_to_order' ? 'PreOrder' : 'InStock')};
-    if (p.variants?.length) {
+    const stockOverview = p.variantMode === 'etsy-stock-overview';
+    if (stockOverview && available && p.directListingUrlVerified) {
+      const current = (p.variants || []).filter(v => v.availabilityStatus === 'available' && (v.stock == null || v.stock > 0) && v.priceOrder > 0);
+      if (current.length) schema.offers = {'@type':'AggregateOffer', url:p.etsyListingUrl || p.etsyUrl, priceCurrency:'EUR', lowPrice:Math.min(...current.map(v=>v.priceOrder)), highPrice:Math.max(...current.map(v=>v.priceOrder)), offerCount:current.length};
+    }
+    if (!stockOverview && p.variants?.length) {
       schema['@type'] = 'ProductGroup';
       schema.productGroupID = p.id;
-      schema.variesBy = [p.variantMode === 'individual-stock' ? 'https://schema.org/size' : p.listingId === '4417507555' ? 'https://schema.org/material' : 'https://schema.org/pattern'];
+      schema.variesBy = [p.listingId === '4417507555' ? 'https://schema.org/material' : 'https://schema.org/pattern'];
       schema.hasVariant = p.variants.map(v => ({'@type':'Product', sku:p.id + '-' + v.id,
         name:title + ' · ' + (en ? v.nameEn : v.name), description,
         image:new URL(v.image || p.image, origin).href,
         ...(v.dimensions ? {size:en && v.dimensionsEn || v.dimensions} : {}),
-        ...(p.variantMode === 'individual-stock' ? {material:en && p.materialEn || p.material} : p.listingId === '4417507555' ? {material:en ? v.nameEn : v.name} : {pattern:en ? v.nameEn : v.name}),
+        ...(p.listingId === '4417507555' ? {material:en ? v.nameEn : v.name} : {pattern:en ? v.nameEn : v.name}),
         ...(available && ['available','made_to_order'].includes(v.availabilityStatus) ? {offers:{'@type':'Offer', url:origin + url + '?variante=' + encodeURIComponent(v.id), price:v.priceOrder, priceCurrency:'EUR', availability:'https://schema.org/' + (v.availabilityStatus === 'made_to_order' ? 'PreOrder' : 'InStock')}} : {})
       }));
     }
-    const variantText = p.variants?.length ? '<h2>' + (en ? 'Versions' : 'Ausführungen') + '</h2><ul>' + p.variants.map(v => '<li>' + esc(en ? v.nameEn : v.name) + (p.variantMode !== 'individual-stock' && v.dimensions ? ' · ' + esc(en && v.dimensionsEn || v.dimensions) : '') + ' · ' + Number(v.priceOrder).toLocaleString(en ? 'en-IE' : 'de-DE', {style:'currency',currency:'EUR'}) + (p.variantMode === 'individual-stock' && Number.isFinite(v.etsyJuiceGroovePrice) ? (en ? ' without juice groove · ' : ' ohne Saftrille · ') + Number(v.etsyJuiceGroovePrice).toLocaleString(en ? 'en-IE' : 'de-DE', {style:'currency',currency:'EUR'}) + (en ? ' with juice groove on Etsy' : ' mit Saftrille auf Etsy') : '') + (v.availabilityStatus === 'sold' ? (en ? ' · Sold' : ' · Verkauft') : v.availabilityStatus === 'made_to_order' ? (en ? ' · Made to order' : ' · Auf Bestellung') : '') + (recreationUrl(v.id) ? ' · <a href="' + esc(recreationUrl(v.id)) + '">' + (en ? 'Enquire about this version' : 'Diese Ausführung anfragen') + '</a>' : '') + '</li>').join('') + '</ul>' : '';
+    const variantText = stockOverview ? view.stockOverview(p,en) : p.variants?.length ? '<h2>' + (en ? 'Versions' : 'Ausführungen') + '</h2><ul>' + p.variants.map(v => '<li>' + esc(en ? v.nameEn : v.name) + (v.dimensions ? ' · ' + esc(en && v.dimensionsEn || v.dimensions) : '') + ' · ' + Number(v.priceOrder).toLocaleString(en ? 'en-IE' : 'de-DE', {style:'currency',currency:'EUR'}) + (v.availabilityStatus === 'sold' ? (en ? ' · Sold' : ' · Verkauft') : v.availabilityStatus === 'made_to_order' ? (en ? ' · Made to order' : ' · Auf Bestellung') : '') + (recreationUrl(v.id) ? ' · <a href="' + esc(recreationUrl(v.id)) + '">' + (en ? 'Enquire about this version' : 'Diese Ausführung anfragen') + '</a>' : '') + '</li>').join('') + '</ul>' : '';
     const pageHeader = header.replace(/href="\/produkte.html"/g, 'href="' + p.productPath + '"').replace(/href="\/en\/products.html"/g, 'href="/en' + p.productPath + '"');
     const reviews = productReviews(p.listingId, en);
     const html = `<!doctype html>
@@ -131,13 +136,13 @@ ${pageHeader}
 <div data-product-page="${esc(p.id)}" data-current-product-id="${esc(p.id)}" data-current-product-source="product-page">
 <article class="productPreview"><div class="productPreview__media"><img src="${esc(p.image)}" alt="${esc(title)}" width="900" height="900" loading="eager" fetchpriority="high"></div><div class="productPreview__content">
 <h1>${esc(title)}</h1><p>${esc(status)}</p>
-${available && !p.variants?.length ? '<p>' + esc(p.priceLabel) + '</p>' : ''}
+${available && stockOverview ? '<p>' + (en ? 'From ' : 'Ab ') + new Intl.NumberFormat(en ? 'en-IE' : 'de-DE', {style:'currency',currency:'EUR'}).format(p.priceOrder) + '</p>' : available && !p.variants?.length ? '<p>' + esc(p.priceLabel) + '</p>' : ''}
 <dl class="productPreview__facts">${facts.filter(f => f[1]).map(f => '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(copy.text(f[1], en)) + '</dd></div>').join('')}</dl>
 ${variantText}
 <section class="productPreview__package"><h2>${en ? 'Included with your selection' : 'Das ist dabei'}</h2><ul>${view.packageItems(p,data.purchaseRules).map(item=>'<li>'+esc(en ? item.labelEn : item.label)+'</li>').join('')}</ul><p>${en ? 'Other products and decorative items shown in photos are not included.' : 'Weitere abgebildete Produkte und Dekoration sind nicht enthalten.'}</p></section>
 ${inquiryNote ? '<p>' + esc(inquiryNote) + '</p>' : ''}
 ${canRequestRecreation ? '<p>' + (en ? 'This board is not in stock. Ask us about making a new one, with your choice of details. No order is placed.' : 'Dieses Brett ist nicht auf Lager. Frag uns unverbindlich an, wenn wir ein ähnliches Brett nach deinen Wünschen fertigen sollen.') + '</p>' : ''}
-${available ? '<a class="btn btn--emphasis" href="' + esc(p.etsyListingUrl || p.etsyUrl) + '" target="_blank" rel="noopener">' + (en ? 'Configure and buy on Etsy' : 'Auf Etsy konfigurieren und kaufen') + '</a>' : '<a class="btn btn--emphasis" href="' + esc(inquiryLink) + '">' + inquiryLabel + '</a>'}
+${available ? '<a class="btn btn--emphasis" href="' + esc(p.etsyListingUrl || p.etsyUrl) + '" target="_blank" rel="noopener">' + (stockOverview ? (en ? 'Choose your board on Etsy' : 'Exemplar auf Etsy auswählen') : (en ? 'Configure and buy on Etsy' : 'Auf Etsy konfigurieren und kaufen')) + '</a>' : '<a class="btn btn--emphasis" href="' + esc(inquiryLink) + '">' + inquiryLabel + '</a>'}
 <details class="productPreview__detail"><summary>${en ? 'Material & craft' : 'Material & Handwerk'}</summary><p>${esc(description)}</p></details>
 ${previewListings.has(p.listingId) ? '<a href="/brettvorschau/?listing=' + encodeURIComponent(p.listingId) + '&amp;entry=product' + (en ? '&amp;lang=en' : '') + '">' + (en ? 'View on my worktop' : 'Auf meinem Tresen ansehen') + '</a>' : ''}
 ${view.legalNotice(en)}
