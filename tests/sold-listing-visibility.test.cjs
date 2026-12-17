@@ -81,14 +81,14 @@ test('Buche and Kambala is unavailable, not sold, and links to a model-specific 
   }
 });
 
-test('only the two owner-confirmed small-board variants are available at 59.99 EUR', () => {
+test('only the remaining compact-board design is buyable; sold designs can be enquired about', () => {
   const p = products.find(p => p.listingId === '4599650982');
   assert.equal(p.active, true);
-  assert.equal(p.stock, 2);
+  assert.equal(p.stock, 1);
   assert.equal(p.inspirationOnly, false);
   assert.equal(p.priceOrder, 59.99);
   const available = p.variants.filter(v => v.availabilityStatus === 'available');
-  assert.deepEqual(available.map(v => v.id), ['oak-plum', 'oak-walnut-beech-2']);
+  assert.deepEqual(available.map(v => v.id), ['oak-plum']);
   available.forEach(v => { assert.equal(v.stock, 1); assert.equal(v.priceOrder, 59.99); });
   const source = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
   const start = source.indexOf('  function purchaseVariant(product) {');
@@ -101,13 +101,15 @@ test('only the two owner-confirmed small-board variants are available at 59.99 E
   chosen = 'oak-walnut-beech';
   assert.equal(select(p).id, 'oak-plum', 'a sold historical selection must not become the purchase default');
   chosen = 'oak-walnut-beech-2';
-  assert.equal(select(p).id, chosen);
+  assert.equal(select(p).id, 'oak-plum', 'sold design 2 must not become the purchase selection');
   for (const prefix of ['', '/en']) {
     const html = fs.readFileSync(path.join(root, prefix + p.productPath, 'index.html'), 'utf8');
     const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
     assert.deepEqual(schema.hasVariant.filter(v => v.offers).map(v => v.sku),
       available.map(v => p.id + '-' + v.id));
     schema.hasVariant.filter(v => v.offers).forEach(v => assert.equal(v.offers.price, 59.99));
+    assert.match(html, /variante=oak-walnut-beech-2#(?:anfrage|enquiry)/);
+    assert.doesNotMatch(html, /variante=oak-plum#(?:anfrage|enquiry)/);
   }
 });
 
