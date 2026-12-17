@@ -254,18 +254,32 @@ function boardRecreationUrl(product, english, variantId) {
     (english ? '#enquiry' : '#anfrage');
 }
 
-function renderEtsyStockOverview(product, english) {
-  if (!product || product.variantMode !== 'etsy-stock-overview' || product.availabilityStatus !== 'available') return '';
-  var pieces = (product.variants || []).filter(function (variant) {
+function etsyStockPieces(product) {
+  if (!product || product.variantMode !== 'etsy-stock-overview' || product.availabilityStatus !== 'available') return [];
+  return (product.variants || []).filter(function (variant) {
     return variant.availabilityStatus === 'available' && (variant.stock == null || variant.stock > 0);
   });
+}
+
+function etsyStockPieceFacts(piece, english) {
+  return [
+    String((english ? piece.nameEn : piece.name) || piece.name || '').split(' · ')[0],
+    (english ? piece.dimensionsEn : piece.dimensions) || piece.dimensions,
+    (english ? piece.weightEn : piece.weight) || piece.weight
+  ].filter(Boolean);
+}
+
+function renderEtsyStockOverview(product, english) {
+  var pieces = etsyStockPieces(product);
   if (!pieces.length) return '';
   function esc(value) { return String(value || '').replace(/[&<>"]/g, function (s) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[s]; }); }
   var heading = english ? pieces.length + (pieces.length === 1 ? ' board in stock' : ' boards in stock') : pieces.length + (pieces.length === 1 ? ' Brett auf Lager' : ' Bretter auf Lager');
   return '<section class="productPreview__section" data-etsy-stock-overview><h3>' + heading + '</h3><p>' +
-    (english ? 'The last photos in the gallery show the individual boards, in the order listed below.' : 'Die letzten Fotos der Galerie zeigen die Einzelstücke in der Reihenfolge dieser Liste.') +
+    (english ? 'The last photos in the gallery are numbered to match the boards below.' : 'Die Nummern auf den letzten Galeriefotos gehören zu den Exemplaren in dieser Liste.') +
     '</p><details class="productPreview__stockSizes" data-ds-motion="native"><summary>' + (english ? 'Dimensions and weights' : 'Maße und Gewichte') +
-    '</summary><ul>' + pieces.map(function (piece) { return '<li>' + esc(english ? piece.nameEn : piece.name) + '</li>'; }).join('') + '</ul></details></section>';
+    '</summary><ul role="list">' + pieces.map(function (piece) {
+      return '<li>' + etsyStockPieceFacts(piece, english).map(function (fact) { return '<span>' + esc(fact) + '</span>'; }).join(' ') + '</li>';
+    }).join('') + '</ul></details></section>';
 }
 
 // Editorial estimate only; never use this for a sale price, offer or checkout.
@@ -2157,6 +2171,7 @@ function initProductExperience() {
 
   function renderProductPreview(product, source, reason) {
     var media = productMedia(product);
+    var hasStockCaptions = media.some(function (item) { return item.stockCaption; });
     var variant = purchaseVariant(product);
     if (product.variantMode !== 'etsy-stock-overview' && variant && variant.image) {
       media = orderProductMedia(media, variant.image);
@@ -2174,6 +2189,7 @@ function initProductExperience() {
         '<div class="productPreview__mainMedia">' +
           renderPreviewMainMedia(main) +
         '</div>' +
+        (hasStockCaptions ? '<p class="productPreview__stockCaption" data-stock-photo-caption aria-live="polite">' + escapeHtml(main.stockCaption || '') + '</p>' : '') +
         (media.length > 1 ? '<div class="productPreview__thumbs" aria-label="' + escapeAttribute(labels.previewTitle) + '">' + media.map(function (item, index) {
           return renderPreviewThumb(item, index);
         }).join("") + '</div>' : "") +
@@ -2597,6 +2613,8 @@ function initProductExperience() {
       alt: button.getAttribute("data-preview-alt") || ""
     };
     main.innerHTML = renderPreviewMainMedia(item);
+    var stockCaption = previewRoot().querySelector('[data-stock-photo-caption]');
+    if (stockCaption) stockCaption.textContent = button.getAttribute('data-stock-caption') || '';
     startDesktopPreviewVideo(main);
     previewRoot().querySelectorAll("[data-preview-media]").forEach(function (item) {
       item.classList.toggle("is-active", item === button);
@@ -2626,6 +2644,16 @@ function initProductExperience() {
   }
 
   function productMedia(product) {
+    var stockByImage = new Map(etsyStockPieces(product).map(function (piece) { return [piece.image, piece]; }));
+    function annotateStockPhoto(item) {
+      var piece = item.type === 'image' && stockByImage.get(item.src);
+      if (piece) {
+        var facts = etsyStockPieceFacts(piece, isEnglish);
+        item.stockCaption = facts.join(' · ');
+        item.stockNumber = (facts[0] || '').match(/\d+$/)?.[0];
+      }
+      return item;
+    }
     function withGrooveGuide(items) {
       if (supportsJuiceGrooveOption(product, purchaseRules)) items.push({type:"image",src:"/assets/juice-groove-guide.svg",poster:"/assets/juice-groove-guide.svg",alt:isEnglish?"Juice groove layouts: 1 continuous, 2 front left basin, 3 front right basin. The front edge is at the bottom.":"Saftrillenformen: 1 umlaufend, 2 Auffangbecken vorne links, 3 Auffangbecken vorne rechts. Die Vorderkante ist unten."});
       return items;
@@ -2640,7 +2668,7 @@ function initProductExperience() {
           poster: item.poster || item.src,
           alt: isEnglish ? productImageAlt(product) : (item.alt || productImageAlt(product))
         };
-      })), product.image);
+      }).map(annotateStockPhoto)), product.image);
     }
 
     var urls = [];
@@ -2673,7 +2701,7 @@ function initProductExperience() {
       };
     }) : [];
 
-    return orderProductMedia(withGrooveGuide(images.concat(videos)), product.image);
+    return orderProductMedia(withGrooveGuide(images.map(annotateStockPhoto).concat(videos)), product.image);
   }
 
   function renderPreviewMainMedia(item) {
@@ -2735,7 +2763,10 @@ function initProductExperience() {
   function renderPreviewThumb(item, index) {
     var poster = item.poster || item.src;
     var thumbnail = poster.replace('/il_fullxfull.', '/il_794xN.');
-    return '<button class="productPreview__thumb' + (index === 0 ? " is-active" : "") + '" type="button" data-preview-media="' + index + '" data-preview-type="' + escapeAttribute(item.type || "image") + '" data-preview-src="' + escapeAttribute(item.src) + '" data-preview-poster="' + escapeAttribute(poster) + '" data-preview-alt="' + escapeAttribute(item.alt) + '"><img src="' + escapeAttribute(thumbnail) + '" alt="" loading="lazy" decoding="async">' + (item.type === "video" ? '<span class="productPreview__videoBadge">Video</span>' : "") + '</button>';
+    var stockAttrs = item.stockCaption ? ' data-stock-caption="' + escapeAttribute(item.stockCaption) +
+      '" aria-label="' + escapeAttribute(item.stockCaption) + '"' : '';
+    var stockLabel = item.stockNumber ? '<span aria-hidden="true" class="productPreview__stockNumber">' + escapeHtml(item.stockNumber) + '</span>' : '';
+    return '<button class="productPreview__thumb' + (index === 0 ? " is-active" : "") + '" type="button" data-preview-media="' + index + '" data-preview-type="' + escapeAttribute(item.type || "image") + '" data-preview-src="' + escapeAttribute(item.src) + '" data-preview-poster="' + escapeAttribute(poster) + '" data-preview-alt="' + escapeAttribute(item.alt) + '"' + stockAttrs + '><img src="' + escapeAttribute(thumbnail) + '" alt="" loading="lazy" decoding="async">' + (item.type === "video" ? '<span class="productPreview__videoBadge">Video</span>' : "") + stockLabel + '</button>';
   }
 
   function mediaCountLabel(count) {

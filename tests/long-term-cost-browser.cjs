@@ -86,6 +86,23 @@ const origin = process.env.PRODUCT_URL || 'http://127.0.0.1:8184';
       const thumbUrls=await page.locator('[data-preview-media][data-preview-type="image"]').evaluateAll(els=>els.map(el=>el.getAttribute('data-preview-src')));
       assert.deepEqual(thumbUrls.slice(-7).map(url=>url.match(/\/(\d+)\/il_/)[1]),['9036929930','9084750107','9036929912','9036929886','9036929862','9036929826','9084749863']);
       assert.match(await page.locator('img[data-preview-main]').first().getAttribute('src'),/7993195989/);
+      const stockPhotos = page.locator('[data-preview-media][data-stock-caption]');
+      const caption = page.locator('[data-stock-photo-caption]');
+      const list = overview.locator('li');
+      assert.equal(await stockPhotos.count(), 7);
+      assert.equal(await caption.innerText(), '');
+      for (let index = 0; index < 7; index++) {
+        const thumb = stockPhotos.nth(index);
+        const facts = await list.nth(index).locator('span').allTextContents();
+        assert.equal(await thumb.getAttribute('aria-label'), facts.join(' · '));
+        assert.equal(await thumb.locator('.productPreview__stockNumber').innerText(), String(index + 1));
+        await thumb.click();
+        assert.equal(await caption.innerText(), facts.join(' · '));
+        assert.equal(await page.locator('img[data-preview-main]').first().getAttribute('src'), await thumb.getAttribute('data-preview-src'));
+        assert.equal(await list.nth(index).locator('span').evaluateAll(nodes => new Set(nodes.map(n => Math.round(n.getBoundingClientRect().top))).size), 1);
+      }
+      await page.locator('[data-preview-media]').first().click();
+      assert.equal(await caption.innerText(), '');
       assert.match(await page.getByRole('link',{name:/Exemplar auf Etsy auswählen|Choose your board on Etsy/}).getAttribute('href'),/1818046728/);
     }
     console.log('Daily-cost DE mobile and EN desktop, no jump, keyboard/touch, focus, backdrop, variant and option updates passed.');
