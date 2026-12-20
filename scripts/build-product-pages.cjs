@@ -15,7 +15,12 @@ const catalog = data.products.filter(p => !p.canonicalProductId);
 // Pilot: keep quotes in the published archive, with an explicit listing and
 // excerpt allowlist. Skip any quote removed, updated or held for review.
 const reviewPilot = new Map([
+  ['4297451235', [
+    ["etsy-review-jonas-20261220-4297451235", "Das Brett ist schöner als ich es mir vorgestellt habe.", "de"],
+  ]],
   ['4471048251', [
+    ["etsy-review-marion-20261217-4471048251", "It's beautiful and I think my father is going to use it for many years to come!", "en"],
+    ["etsy-review-caroline-20261218-4471048251", "Bedankt! Wij zijn heel tevreden! Top service en vriendelijkheid!", "nl"],
     ['etsy-review-8491ddd212bb90c3', 'Der Teigschaber liegt super in der Hand, lässt sich sehr gut reinigen und bereichert mein Backhandwerk ungemein.'],
     ['etsy-review-dcb27b7eaf7b85e2', 'Mein ausgewählter Schaber sieht sehr schön aus und liegt gut in der Hand.'],
     ['etsy-review-a4923d8a8efa6e04', 'Das Holz ist gut gearbeitet und sehr wertig. Es lässt sich auch sehr gut damit arbeiten. Gravur ist auch sehr schön geworden.'],
@@ -30,6 +35,7 @@ const reviewPilot = new Map([
     ['etsy-review-adaf66c318d743cc', 'Gute Grösse, lässt sich sehr gut auftragen'],
   ]],
   ['1874454440', [
+    ["etsy-review-michael-20261218-1874454440", "Ich bin absolut begeistert. Einerseits vom Produkt und andererseits von Serkan und seinem Kundensupport.", "de"],
     ['etsy-review-a3b44ce62573c86e', 'So müssen sie nicht einfach in einer Schublade verschwinden, sondern sind ordentlich und gleichzeitig griffbereit.'],
     ['etsy-review-d4835950774eb5e9', 'Serkan and the team did a fantastic job creating a custom heartwood black walnut holder for my cutting board.', 'en'],
   ]],
@@ -37,6 +43,7 @@ const reviewPilot = new Map([
     ['etsy-review-c01c58c17bc83e0a', 'Exzellenter Kundenservice, hochwertige und ausgefallene/individualisierte Ware.'],
   ]],
   ['1818046728', [
+    ["etsy-review-jonas-20261220-1818046728", "Ein wunderschönes Einzelstück und genau nach meinen Wünschen angepasst.", "de"],
     ['etsy-review-a246ac4ee1c88672', 'You can really tell this was made with care—the wood is high quality, the finish is smooth, and the weight is perfect.', 'en'],
   ]],
 ]);
@@ -48,13 +55,13 @@ function productReviews(listingId, en) {
     const review = publishedReviews.find(r => r.id === id && r.source === 'Etsy' &&
       String(r.listingId) === String(listingId) && r.needsReview === false &&
       r.reviewerName && Number.isInteger(r.rating) && r.rating >= 1 && r.rating <= 5 && r.text?.includes(excerpt));
-    return review ? [{...review, excerpt, lang}] : [];
+    return review ? [{...review, quote: excerpt, lang}] : [];
   });
   if (!reviews.length) return '';
   const items = reviews.map(r => `<article class="productReviews__item">
-    <blockquote lang="${r.lang}">${r.lang === 'en' ? '“' : '„'}${esc(r.excerpt)}“</blockquote>
+    <blockquote lang="${r.lang}">${r.lang === 'de' ? '„' : '“'}${esc(r.quote)}${r.lang === 'de' ? '“' : '”'}</blockquote>${r.excerpt && (en ? r.summaryEn : r.summaryDe) ? '<p>'+esc(en ? r.summaryEn : r.summaryDe)+'</p>' : ''}
     <p class="productReviews__meta">${esc(r.reviewerName)} · Etsy · <span aria-label="${r.rating} ${en ? 'out of 5 stars' : 'von 5 Sternen'}">${'★'.repeat(r.rating)}</span></p>
-    <p><a href="${archive}#${esc(r.id)}">${en ? 'Read the full review' : 'Ganze Bewertung lesen'}</a></p>
+    <p><a href="${archive}#${esc(r.id)}">${r.excerpt ? (en ? 'See the review in the archive' : 'Bewertung in der Übersicht ansehen') : (en ? 'Read the full review' : 'Ganze Bewertung lesen')}</a></p>
   </article>`).join('');
   return `<section class="productDetail__browse" id="${en ? 'product-reviews' : 'produktbewertungen'}" aria-labelledby="product-reviews-title">
   <h2 id="product-reviews-title">${en ? 'Reviews for this product' : 'Bewertungen zu diesem Produkt'}</h2>
