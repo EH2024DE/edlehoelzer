@@ -19,6 +19,7 @@ const reviewPilot = new Map([
     ["etsy-review-jonas-20261220-4297451235", "Das Brett ist schöner als ich es mir vorgestellt habe.", "de"],
   ]],
   ['4471048251', [
+    ["etsy-review-oliver-20261222-4471048251", "Top Service, top Ware.", "de"],
     ["etsy-review-marion-20261217-4471048251", "It's beautiful and I think my father is going to use it for many years to come!", "en"],
     ["etsy-review-caroline-20261218-4471048251", "Bedankt! Wij zijn heel tevreden! Top service en vriendelijkheid!", "nl"],
     ['etsy-review-8491ddd212bb90c3', 'Der Teigschaber liegt super in der Hand, lässt sich sehr gut reinigen und bereichert mein Backhandwerk ungemein.'],
