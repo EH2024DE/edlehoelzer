@@ -177,9 +177,9 @@ test('series story explains presentation, standard kit and one-edge minimum with
   const story=html.split('id="weitergabe"')[1].split('</section>')[0];
   assert.ok(story.includes('Ein Erbstück ist nichts, was man versteckt.'));
   assert.ok(story.includes('Zu deinem Brett gehören immer ein passender Halter, Pflegebalsam und eine Pflegeanleitung.'));
-  assert.ok(story.includes('Bei Balken aus unseren eigenen Rückbauten'));
-  assert.ok(story.includes('Erbstückkarte aus Holz'));
-  assert.ok(story.includes('Herkunftsort oder Ortsteil in Mittelhessen'));
+  assert.ok(story.includes('auf der Rückseite gravierte Nummer'));
+  assert.ok(story.includes('Erbstückkarte aus Holz mit derselben Nummer und unserem Schriftzug Edle Hölzer'));
+  assert.ok(!story.includes('Herkunftsort oder Ortsteil'));
   const material=html.split('id="material"')[1].split('</section>')[0];
   assert.ok(material.includes('Mindestens 30 cm an einer Seite.'));
   assert.ok(material.includes('Mindestens 4 cm stark.'));
@@ -191,10 +191,14 @@ test('series story explains presentation, standard kit and one-edge minimum with
   assert.ok(html.includes('Mindestens eine Seite muss 30 cm lang sein'));
   assert.ok(html.includes('Ob eine Aufarbeitung möglich ist, hängt vom Zustand des Bretts ab.'));
 });
-test('origin card names locality for own reclamations without promising private building locations',()=>{
+test('Erbstück card and engraved number match without promising a locality on the card',()=>{
   assert.ok(html.includes('<summary>Was erzählt die Erbstückkarte?</summary>'));
-  assert.ok(html.includes('Bei Erbstücken aus unseren eigenen Rückbauten'));
-  assert.ok(html.includes('Herkunftsort oder Ortsteil des Balkens in Mittelhessen'));
+  assert.ok(html.includes('dieselbe individuelle Nummer, die auf der Rückseite deines Bretts graviert ist'));
+  assert.ok(!html.includes('Herkunftsort oder Ortsteil'));
+  const english=fs.readFileSync(path.join(root,'en/erbstueck/index.html'),'utf8');
+  assert.ok(english.includes('its own number engraved on the back of the board'));
+  assert.ok(english.includes('a wooden Erbstück card bearing the same number and our Edle Hölzer name'));
+  assert.ok(!english.includes('town or district of origin'));
   assert.ok(!html.includes('Können wir die Herkunft eindeutig belegen'));
   assert.ok(!html.includes('Ist der Herkunftsort des Balkens dokumentiert'));
   assert.ok(!html.includes('Holzvisitenkarte'));
