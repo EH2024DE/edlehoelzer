@@ -282,88 +282,7 @@ function renderEtsyStockOverview(product, english) {
     }).join('') + '</ul></details></section>';
 }
 
-// Editorial estimate only; never use this for a sale price, offer or checkout.
-var EdleLongTermCost = (function () {
-  var yearsByFamily = { endGrain: 20, edgeGrain: 20, servingBoard: 20, spatula: 10, scraper: 10, butterKnife: 10 };
-  var familyByKitchenTool = { '4470469056': 'spatula', '4471048251': 'scraper', '4549962555': 'butterKnife' };
-  var excludedListings = new Set(['4440690649']); // Serving board set: no configured lifecycle yet.
-  function familyFor(product) {
-    if (excludedListings.has(String(product.listingId))) return null;
-    if (product.category === 'accessory') return familyByKitchenTool[product.listingId] || null;
-    if (product.category !== 'board') return null;
-    if (product.productType === 'servingBoard') return 'servingBoard';
-    if (product.productType !== 'cuttingBoard') return null;
-    if (product.woodCut === 'end') return 'endGrain';
-    return product.woodCut === 'edge' ? 'edgeGrain' : null;
-  }
-  function calculate(product, variant, price, currency, en, startingPrice) {
-    if (!product || product.active !== true || product.availabilityStatus !== 'available' ||
-        (Number.isFinite(product.stock) && product.stock <= 0) ||
-        ['archive', 'hidden', 'inspiration'].includes(product.visibility) ||
-        product.directListingUrlVerified !== true || !(product.etsyListingUrl || product.etsyUrl) ||
-        /^\s*(?:(?:preis\s+)?auf anfrage|(?:price\s+)?on request|(?:price\s+)?upon request)\b/i.test(product.priceLabel || '') ||
-        (Array.isArray(product.variants) && product.variants.length && (!variant || variant.availabilityStatus !== 'available' || (Number.isFinite(variant.stock) && variant.stock <= 0))) ||
-        currency !== 'EUR' || typeof price !== 'number' || !Number.isFinite(price) || price <= 0) return null;
-    var family = familyFor(product);
-    var years = Object.hasOwn(yearsByFamily, family) ? yearsByFamily[family] : 0;
-    var amountInCents = Math.round(price * 100);
-    if (!years || !Number.isSafeInteger(amountInCents) || amountInCents <= 0) return null;
-    var dailyCents = amountInCents / (years * 365);
-    var precision = dailyCents >= 0.05 ? 1 : 2;
-    var locale = en ? 'en-GB' : 'de-DE';
-    var tooSmall = dailyCents < 0.005;
-    var formattedCents = tooSmall
-      ? (en ? 'Less than 0.01' : 'Weniger als 0,01')
-      : new Intl.NumberFormat(locale, { minimumFractionDigits: precision, maximumFractionDigits: precision }).format(dailyCents);
-    var unit = en ? (Math.round(dailyCents * Math.pow(10, precision)) === Math.pow(10, precision) ? ' cent per day' : ' cents per day') : ' Cent pro Tag';
-    var dailyText = formattedCents + unit;
-    var priceText = new Intl.NumberFormat(locale, { style: 'currency', currency: currency }).format(amountInCents / 100);
-    return {
-      dailyText: dailyText,
-      period: en ? 'Illustration assuming ' + years + ' years of use.' : 'Rechenbeispiel mit angenommenen ' + years + ' Jahren Nutzung.',
-      equation: (startingPrice ? (en ? 'Starting price: ' : 'Einstiegspreis: ') : '') + priceText + ' ÷ (' + years +
-        (en ? ' × 365 days)' : ' × 365 Tage)') + (tooSmall ? (en ? ' gives less than 0.01 cents per day' : ' ergibt weniger als 0,01 Cent pro Tag') : ' ≈ ' + dailyText)
-    };
-  }
-  function render(cost, en) {
-    if (!cost) return '';
-    function esc(value) { return String(value).replace(/[&<>"]/g, function (s) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[s]; }); }
-    var explanation = en ? 'How we calculate it' : 'So rechnen wir';
-    return '<div class="productCost" data-long-term-cost data-cost-label="' + explanation + '">' +
-      '<button class="productCost__trigger" type="button" aria-haspopup="dialog" aria-controls="product-cost-calculation" aria-describedby="product-cost-assumption" aria-label="' + esc(cost.dailyText) + ': ' + explanation + '" data-product-cost-open>' +
-      '<svg class="productCost__icon" aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.65" stroke="currentColor" stroke-width="1.25"/><circle cx="8" cy="5.05" r=".8" fill="currentColor"/><path d="M8 7.4v3.7" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>' +
-      '<span data-product-cost-line>' + esc(cost.dailyText) + '</span></button>' +
-      '<span class="productCost__sr" id="product-cost-assumption" data-product-cost-assumption>' + esc(cost.period) + '</span>' +
-      '<dialog class="productCostDialog" id="product-cost-calculation" aria-labelledby="product-cost-title" aria-describedby="product-cost-period">' +
-      '<div class="productCostDialog__panel"><div class="productCostDialog__head"><h3 id="product-cost-title">' + explanation + '</h3>' +
-      '<button class="productCostDialog__close" type="button" aria-label="' + (en ? 'Close' : 'Schließen') + '" data-product-cost-close autofocus><span aria-hidden="true">×</span></button></div>' +
-      '<p id="product-cost-period" data-product-cost-period>' + esc(cost.period) + '</p><p class="productCostDialog__equation" data-product-cost-equation>' + esc(cost.equation) + '</p>' +
-      '<p class="productCostDialog__families">' + (en ? 'Calculation period: 10 years for kitchen tools, 20 years for boards.' : 'Rechenzeitraum: 10 Jahre bei Küchenhelfern, 20 Jahre bei Brettern.') + '</p>' +
-      '<p class="productCostDialog__note">' + (en ? 'Based on the displayed price; excludes shipping and subsequent care costs. Actual life depends on use, care and storage. The assumed period is not a durability guarantee. No instalments.' : 'Basis ist der angezeigte Preis, ohne Versand und spätere Pflegekosten. Die tatsächliche Lebensdauer hängt von Nutzung, Pflege und Lagerung ab. Die angenommene Dauer ist keine Haltbarkeitsgarantie. Keine Ratenzahlung.') + '</p></div></dialog></div>';
-  }
-  return { calculate: calculate, render: render };
-}());
-
 document.documentElement.classList.add("js");
-
-// Native dialog keeps the price and page layout fixed; Escape is built in.
-document.addEventListener('click', function (event) {
-  if (!(event.target instanceof Element)) return;
-  var trigger = event.target.closest('[data-product-cost-open]');
-  if (trigger) {
-    var dialog = trigger.closest('[data-long-term-cost]').querySelector('dialog');
-    if (!dialog.open && typeof dialog.showModal === 'function') {
-      dialog.showModal();
-      dialog.addEventListener('close', function () {
-        if (trigger.isConnected) trigger.focus({ preventScroll: true });
-      }, { once: true });
-    }
-    return;
-  }
-  var close = event.target.closest('[data-product-cost-close]');
-  var target = close ? close.closest('dialog') : event.target;
-  if (target.matches('dialog.productCostDialog[open]')) target.close();
-});
 
 if (!document.querySelector('[data-photo-viewer-loader]')) {
   var photoStyle = document.createElement("link");
@@ -2077,7 +1996,6 @@ function initProductExperience() {
     var variantId = new URLSearchParams(location.search).get('variante');
     if (product.variantMode !== 'etsy-stock-overview' && (product.variants || []).some(function (v) { return v.id === variantId; })) purchaseSelections[product.id] = {woodVariant:variantId};
     function enhanceProductPage() {
-      var restoreCostFocus = document.activeElement.matches('[data-product-cost-open]');
       productPage.innerHTML = renderProductPreview(product, 'product-page', '');
       var section = productPage.querySelector('.productPreview');
       section.removeAttribute('role'); section.removeAttribute('aria-modal');
@@ -2095,12 +2013,8 @@ function initProductExperience() {
       }
       updatePreviewPurchaseSummary(product);
       linkProducts(productPage);
-      var costTrigger = productPage.querySelector('[data-product-cost-open]');
-      if (restoreCostFocus && costTrigger) costTrigger.focus({ preventScroll: true });
     }
-    var openCostDialog = productPage.querySelector('.productCostDialog[open]');
-    if (openCostDialog) openCostDialog.addEventListener('close', enhanceProductPage, { once: true });
-    else enhanceProductPage();
+    enhanceProductPage();
   }).catch(function (error) { console.warn('[Edle Hölzer] Product page:', error); });
 
   function loadProducts() {
@@ -3507,20 +3421,13 @@ function initProductExperience() {
     };
   }
 
-  function purchaseLongTermCost(product) {
-    var variant = purchaseVariant(product);
-    var basePrice = variant ? variant.priceOrder : product.priceOrder;
-    if (typeof basePrice !== 'number' || !Number.isFinite(basePrice) || basePrice <= 0) return null;
-    return EdleLongTermCost.calculate(product, variant, purchaseTotal(product), purchaseRules.currency || "EUR", isEnglish, true);
-  }
-
   function renderPurchaseHeadline(product, source) {
     if (!hasVerifiedListing(product)) {
       return "";
     }
     return '<div class="productPreview__purchaseHeadline">' +
       '<div><span data-purchase-price-label>' + escapeHtml(purchasePriceLabel(product)) + '</span><strong data-purchase-price>' + escapeHtml(purchasePriceText(product)) + '</strong>' +
-      (source === 'product-page' ? EdleLongTermCost.render(purchaseLongTermCost(product), isEnglish) : '') + '</div>' +
+      '</div>' +
       '<div class="productPreview__purchaseMeta"><span data-purchase-delivery>' + escapeHtml(purchaseDeliveryText(product)) + '</span>' +
       (hasFreeShippingGermany(product) ? '<span class="productPreview__shipping">' + escapeHtml(labels.freeShippingGermany) + '</span>' : "") +
       '</div>' +
@@ -3688,27 +3595,6 @@ function initProductExperience() {
     activeOverlay.querySelectorAll("[data-purchase-price]").forEach(function (element) {
       element.textContent = purchasePriceText(product);
     });
-    if (productPage && activeOverlay === productPage) {
-      var headlinePrice = activeOverlay.querySelector('.productPreview__purchaseHeadline [data-purchase-price]');
-      var costPanel = activeOverlay.querySelector('[data-long-term-cost]');
-      var cost = headlinePrice && purchaseLongTermCost(product);
-      if (cost && !costPanel) {
-        headlinePrice.insertAdjacentHTML('afterend', EdleLongTermCost.render(cost, isEnglish));
-      } else if (costPanel && !cost) {
-        var costDialog = costPanel.querySelector('dialog');
-        if (costDialog.open) costDialog.close();
-        costPanel.remove();
-      } else if (costPanel) {
-        [
-          ['line', cost.dailyText], ['period', cost.period],
-          ['assumption', cost.period], ['equation', cost.equation]
-        ].forEach(function (entry) {
-          var field = costPanel.querySelector('[data-product-cost-' + entry[0] + ']');
-          if (field.textContent !== entry[1]) field.textContent = entry[1];
-        });
-        costPanel.querySelector('[data-product-cost-open]').setAttribute('aria-label', cost.dailyText + ': ' + costPanel.dataset.costLabel);
-      }
-    }
     activeOverlay.querySelectorAll("[data-purchase-delivery]").forEach(function (element) {
       element.textContent = purchaseDeliveryText(product);
     });
