@@ -1,5 +1,20 @@
 [
   {
+    "id": "etsy-review-oliver-20261222-4471048251",
+    "reviewerName": "Oliver",
+    "source": "Etsy",
+    "rating": 5,
+    "text": "Top Service, top Ware.",
+    "lang": "de",
+    "product": "Teigschaber aus Holz",
+    "productEn": "Wooden dough scraper",
+    "listingId": "4471048251",
+    "date": "2026-12-22",
+    "featured": false,
+    "needsReview": false,
+    "sourceUrl": "https://www.etsy.com/de/shop/EdleHoelzervonKoc#reviews"
+  },
+  {
     "id": "etsy-review-jonas-20261220-1818046728",
     "reviewerName": "Jonas",
     "source": "Etsy",

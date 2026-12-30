@@ -7,8 +7,8 @@ import {root,walk,attr,text} from '../scripts/audit-design-system.mjs';
 import {allReviews,originalText} from '../scripts/review-content.mjs';
 const reviews=allReviews();
 test('all review records have unique public identifiers and no customer account identifiers',()=>{
-  assert.equal(reviews.length,51);assert.equal(new Set(reviews.map(r=>r.id)).size,reviews.length);
-  assert.equal(reviews.filter(r=>r.source==='Etsy').length,48);assert.equal(reviews.filter(r=>r.source==='Google Maps').length,3);
+  assert.equal(reviews.length,52);assert.equal(new Set(reviews.map(r=>r.id)).size,reviews.length);
+  assert.equal(reviews.filter(r=>r.source==='Etsy').length,49);assert.equal(reviews.filter(r=>r.source==='Google Maps').length,3);
   for(const review of reviews)assert.ok(!review.reviewerName.includes('Etsy-Kundin'),'all author names are verified');
   assert.equal(reviews.find(r=>r.id==='google-review-nidya').reviewerName,'Nidya');
   const names=JSON.parse(fs.readFileSync(path.join(root,'data/review-author-names.json'),'utf8')).names;
@@ -52,8 +52,9 @@ test('Marion’s source, date and excerpt match the scraper and both archive anc
   }
 });
 
-test('December 18–20 reviews are in both archives and on their exact product pages',()=>{
+test('December 18–22 reviews are in both archives and on their exact product pages',()=>{
   const expected=[
+    ['etsy-review-oliver-20261222-4471048251','4471048251','teigschaber-holz','de'],
     ['etsy-review-jonas-20261220-1818046728','1818046728','laerche-stirnholzbrett','de'],
     ['etsy-review-jonas-20261220-4297451235','4297451235','stirnholzbrett-eiche-esche-buche','de'],
     ['etsy-review-caroline-20261218-4471048251','4471048251','teigschaber-holz','nl'],
