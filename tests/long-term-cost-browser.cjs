@@ -5,10 +5,7 @@ const origin = process.env.PRODUCT_URL || 'http://127.0.0.1:8184';
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
-    for (const [prefix, width, height, expectedDaily, expectedPeriod] of [
-      ['', 390, 844, '2,9 Cent pro Tag', /angenommenen 20 Jahren/],
-      ['/en', 1440, 900, '2.9 cents per day', /assuming 20 years/]
-    ]) {
+    for (const [prefix, width, height] of [['', 390, 844], ['/en', 1440, 900]]) {
       const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 600, isMobile: width < 600 });
       await context.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
       const page = await context.newPage();
@@ -16,36 +13,12 @@ const origin = process.env.PRODUCT_URL || 'http://127.0.0.1:8184';
       page.on('pageerror', err => pageErrors.push(err.message));
       const url = origin + prefix + '/produkte/eiche-stirnholzbrett-xxl/';
       const initial = await (await page.request.get(url)).text();
-      assert.ok(initial.includes(expectedDaily), 'eligible single-price detail renders on first paint');
       assert.ok(initial.includes('"price":210.99'), 'primary structured price unchanged');
+      assert.doesNotMatch(initial, /data-long-term-cost|productCostDialog|data-product-cost-open/);
       await page.goto(url, { waitUntil: 'domcontentloaded' });
       await page.locator('[data-purchase-price]').waitFor();
-      const choice = page.locator('[data-consent-necessary]').first();
-      if (await choice.isVisible()) await choice.click();
-      const trigger = page.locator('[data-product-cost-open]');
-      const dialog = page.locator('.productCostDialog');
-      const price = page.locator('[data-purchase-price]');
-      assert.equal(await trigger.count(), 1);
-      assert.match(await trigger.innerText(), new RegExp(expectedDaily.replace('.', '\\.')));
-      assert.match(await price.innerText(), /210[,.]99/);
-      await trigger.scrollIntoViewIfNeeded();
-      const position = () => price.evaluate(node => ({ x: node.getBoundingClientRect().x, y: node.getBoundingClientRect().y, scroll: window.scrollY }));
-      const before = await position();
-      if (width < 600) await trigger.tap();
-      else await trigger.press('Enter');
-      await dialog.waitFor({ state: 'visible' });
-      assert.match(await dialog.innerText(), expectedPeriod);
-      assert.deepEqual(await position(), before, 'opening does not move the price or document scroll');
-      assert.equal(await page.locator('[data-product-cost-close]').evaluate(el => el === document.activeElement), true);
-      if (width < 600) await page.locator('[data-product-cost-close]').tap();
-      else await page.keyboard.press('Escape');
-      await dialog.waitFor({ state: 'hidden' });
-      assert.equal(await trigger.evaluate(el => el === document.activeElement), true);
-      await trigger.click();
-      await dialog.waitFor({ state: 'visible' });
-      const bounds = await dialog.boundingBox();
-      await page.mouse.click(5, bounds.y > 10 ? 5 : height - 5);
-      await dialog.waitFor({ state: 'hidden' });
+      assert.match(await page.locator('[data-purchase-price]').innerText(), /210[,.]99/);
+      assert.equal(await page.locator('[data-long-term-cost]').count(), 0);
       assert.deepEqual(pageErrors, []);
       await context.close();
     }
@@ -57,17 +30,17 @@ const origin = process.env.PRODUCT_URL || 'http://127.0.0.1:8184';
     if (await choice.isVisible()) await choice.click();
     const variant = page.locator('[data-purchase-variant]');
     await variant.waitFor();
-    assert.match(await page.locator('[data-product-cost-line]').innerText(), /3,5 Cent pro Tag/);
+    assert.equal(await page.locator('[data-long-term-cost]').count(), 0);
     await variant.selectOption('tropical');
     assert.match(await page.locator('[data-purchase-price]').innerText(), /274,99/);
-    assert.match(await page.locator('[data-product-cost-line]').innerText(), /3,8 Cent pro Tag/);
+    assert.equal(await page.locator('[data-long-term-cost]').count(), 0);
     await page.locator('[data-purchase-option="juiceGroove"]').check();
     assert.match(await page.locator('[data-purchase-price]').innerText(), /289,99/);
-    assert.match(await page.locator('[data-product-cost-line]').innerText(), /4,0 Cent pro Tag/);
+    assert.equal(await page.locator('[data-long-term-cost]').count(), 0);
     await variant.selectOption('oak');
     assert.equal(await page.locator('[data-long-term-cost]').count(), 0, 'made-to-order variant is not current stock');
     await variant.selectOption('beech');
-    assert.match(await page.locator('[data-product-cost-line]').innerText(), /3,7 Cent pro Tag/);
+    assert.equal(await page.locator('[data-long-term-cost]').count(), 0);
     for (const product of ['schneidebretthalter-holz','erbstueck-stirnholzbrett-eiche']) {
       await page.goto(origin + '/produkte/' + product + '/');
       await page.locator('[data-product-package]').waitFor();
@@ -78,7 +51,7 @@ const origin = process.env.PRODUCT_URL || 'http://127.0.0.1:8184';
       await page.locator('[data-purchase-price]').waitFor();
       assert.equal(await page.locator('[data-purchase-variant]').count(),0);
       assert.match(await page.locator('[data-purchase-price]').innerText(),/119[,.]70/);
-      assert.match(await page.locator('[data-product-cost-line]').innerText(),/1[,.]6/);
+      assert.equal(await page.locator('[data-long-term-cost]').count(), 0);
       const overview=page.locator('[data-etsy-stock-overview]');
       assert.match(await overview.innerText(),/7 (?:Bretter auf Lager|boards in stock)/);
       await overview.locator('summary').click();
@@ -105,6 +78,6 @@ const origin = process.env.PRODUCT_URL || 'http://127.0.0.1:8184';
       assert.equal(await caption.innerText(), '');
       assert.match(await page.getByRole('link',{name:/Exemplar auf Etsy auswählen|Choose your board on Etsy/}).getAttribute('href'),/1818046728/);
     }
-    console.log('Daily-cost DE mobile and EN desktop, no jump, keyboard/touch, focus, backdrop, variant and option updates passed.');
+    console.log('Price-only DE mobile and EN desktop, variant and option updates passed.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
